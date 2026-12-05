@@ -1,6 +1,6 @@
 'use strict';
 window.BeautyBackup=(()=>{
-const enc=new TextEncoder(),dec=new TextDecoder();const allowed=['beauty-passport.products.v1','beauty-passport.wishes.v1','beauty-passport.trips.v1','beauty-passport.procedures.v1'];
+const enc=new TextEncoder(),dec=new TextDecoder();const allowed=['beauty-passport.products.v1','beauty-passport.wishes.v1','beauty-passport.trips.v1','beauty-passport.procedures.v1','beauty-passport.inspiration.v1'];
 const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function key(password,salt){const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}

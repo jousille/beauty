@@ -15,3 +15,6 @@ jobs:
           node --check app.js
           node --check storage.js
           node --check backup.js
+
+      - name: Test backup format
+        run: node --test tests/backup.test.cjs

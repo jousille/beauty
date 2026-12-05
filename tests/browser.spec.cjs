@@ -125,3 +125,50 @@ test('deleting reference preserves procedure and reference name',async({page})=>
  expect(result.reference).toBe('');
  expect(result.referenceName).toBe('Розовый маникюр');
 });
+
+test('cycle form rejects overlapping dates and persists valid record',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>cycleForm());
+ await page.locator('[name=start]').fill('2026-01-01');
+ await page.locator('[name=end]').fill('2026-01-05');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>cycles.length)).toBe(1);
+ await page.evaluate(()=>cycleForm());
+ await page.locator('[name=start]').fill('2026-01-03');
+ await page.locator('[name=end]').fill('2026-01-06');
+ const dialog=page.waitForEvent('dialog');
+ const click=page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ const d=await dialog;expect(d.message()).toContain('пересекается');await d.accept();await click;
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>cycles.length)).toBe(1);
+});
+test('hidden module stays hidden after reload without deleting data',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую'}]);go('settings-modules')});
+ await page.getByLabel('Косметичка',{exact:true}).uncheck();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await expect(page.locator('.tile').filter({hasText:'Косметичка'})).toHaveCount(0);
+ expect(await page.evaluate(()=>products.length)).toBe(1);
+});
+test('category rename updates products, wishes and manual expenses',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ products=[{id:'p',name:'Крем',category:'Старая'}];wishes=[{id:'w',name:'Крем',category:'Старая'}];manualExpenses=[{id:'e',name:'Покупка',category:'Старая'}];
+ await updateCategories([...defaultCategories,'Новая'],[],'Старая','Новая');
+ return [products[0].category,wishes[0].category,manualExpenses[0].category];
+ });
+ expect(result).toEqual(['Новая','Новая','Новая']);
+});
+test('expiry reminder respects preference and hidden module',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Тестовый крем',status:'Использую',expiry:localDay()}]);notificationPrefs=[{id:'expiry',name:'Срок годности',enabled:true,days:7}];go('home')});
+ await expect(page.getByText('Тестовый крем · срок годности',{exact:true})).toBeVisible();
+ await page.evaluate(()=>{hidden=['cosmetics'];go('home')});
+ await expect(page.getByText('Тестовый крем · срок годности',{exact:true})).toHaveCount(0);
+});

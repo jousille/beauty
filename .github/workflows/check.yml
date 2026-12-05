@@ -18,3 +18,12 @@ jobs:
 
       - name: Test backup format
         run: node --test tests/backup.test.cjs
+
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 &
+          npx playwright test tests/browser.spec.cjs --workers=1

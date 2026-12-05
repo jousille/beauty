@@ -81,3 +81,47 @@ test('mobile navigation fits narrow viewport',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
  }
 });
+
+test('planned procedure is not an expense and completed history survives deletion',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ const p={id:'proc',name:'Маникюр',type:'Салон',master:'Анна',interval:21,history:[],appointments:[{id:'a',date:'2026-12-01',master:'Анна'}]};
+ await saveProcedures([p]);
+ const planned=expenseRows().length;
+ await saveProcedures([{...p,appointments:[],history:[{id:'h',date:'2026-12-01',price:2500,master:'Анна'}]}]);
+ const completed=expenseRows().reduce((s,x)=>s+x.price,0);
+ const master=procedureList[0].history[0].master;
+ await saveProcedures([]);
+ return {planned,completed,master,retained:expenseRows().reduce((s,x)=>s+x.price,0)};
+ });
+ expect(result).toEqual({planned:0,completed:2500,master:'Анна',retained:2500});
+});
+test('repurchase history counts both purchases without duplicate product',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ const p={id:'p',name:'Крем',category:'Уход за лицом',purchase:'2026-11-01',price:1000,status:'Закончилось'};
+ await saveProducts([p]);
+ wishes=[{id:'w',productId:'p',name:'Крем',shopping:true}];
+ await BeautyStorage.set(wishKey,wishes);
+ purchaseWish(wishes[0]);
+ });
+ await page.locator('[name=date]').fill('2026-12-01');
+ await page.locator('[name=price]').fill('1500');
+ await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].purchases?.length)).toBe(2);
+ expect(await page.evaluate(()=>({count:products.length,total:expenseRows().reduce((s,x)=>s+x.price,0),archived:wishes[0].archived}))).toEqual({count:1,total:2500,archived:true});
+});
+test('deleting reference preserves procedure and reference name',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ await saveReferences([{id:'ref',name:'Розовый маникюр',collection:'Маникюр'}]);
+ await saveProcedures([{id:'p',name:'Маникюр',type:'Салон',history:[{id:'h',date:'2026-12-01',reference:'ref'}],appointments:[]}]);
+ await saveReferences([]);
+ return procedureList[0].history[0];
+ });
+ expect(result.reference).toBe('');
+ expect(result.referenceName).toBe('Розовый маникюр');
+});

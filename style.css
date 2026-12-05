@@ -16,3 +16,5 @@
 nav button[aria-current=page]:not(.primary){background:transparent;color:var(--accent);border-bottom:2px solid var(--accent);border-radius:0}
 nav button:not(.primary){border-bottom:2px solid transparent}
 nav button[aria-current=page]:not(.primary) .beauty-icon{color:var(--accent)}
+
+.product-form .panel h3{margin:0 0 16px;font-size:16px}.product-section summary{cursor:pointer;font-weight:600;font-size:15px}.product-section[open] summary{margin-bottom:16px}.product-form>.primary{width:100%;text-align:center;margin:8px 0}.product-form>.field[hidden],.product-form .field[hidden]{display:none}.product-form .product-photo{max-height:200px}.product-form>button:not(.primary){width:100%;text-align:center;background:transparent}

@@ -830,3 +830,142 @@ test('backup download produces readable encrypted file and records preparation d
  await page.evaluate(()=>go('settings-backup'));
  await expect(page.getByText(/Последняя подготовленная копия:/)).toBeVisible();
 });
+
+test('CSV export uses readable headers and flattened purchase history',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ await BeautyStorage.set(productKey,[{id:'internal-id',name:'Крем',brand:'Тест',photo:'data:image/png;base64,SECRET',notes:'=1+1',purchases:[{date:'2026-10-01',price:100},{date:'2026-11-01',price:200}]}]);
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await expect(page.getByText('Строк для экспорта: 2',{exact:true})).toBeVisible();
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ expect(download.suggestedFilename()).toContain('Косметичка');
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ expect(raw.charCodeAt(0)).toBe(0xfeff);
+ expect(raw).toContain('"Название";"Бренд"');
+ expect(raw).toContain('2026-10-01');
+ expect(raw).toContain('2026-11-01');
+ expect(raw).toContain("'=1+1");
+ expect(raw).not.toContain('internal-id');
+ expect(raw).not.toContain('SECRET');
+ expect(raw.split('\r\n')).toHaveLength(3);
+});
+
+test('CSV exports procedures, wishes, references, expenses and travel lists',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [productKey,[{id:'p',name:'Крем'}]],
+ [procedureKey,[{id:'pr',name:'Маникюр',type:'Салон',history:[{id:'h',date:'2026-10-01',price:1200,reference:'r'}],appointments:[{id:'a',date:'2026-12-20',time:'12:00'}]}]],
+ [referenceKey,[{id:'r',name:'Образ',collection:'Макияж',photo:'SECRET'}]],
+ [wishKey,[{id:'w',name:'Помада',price:900,shopping:true,priority:'Высокий'}]],
+ [expenseKey,[{id:'e',name:'Расход',date:'2026-10-02',price:300,category:'Другое'}]],
+ [tripKey,[{id:'t',name:'Поездка',items:[{id:'p',checked:true}]}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ for(const [section,expected] of [
+ ['Процедуры',['Маникюр','Выполнено','Запланировано','Образ','12:00']],
+ ['Хочу купить',['Помада','Высокий','900']],
+ ['Вдохновение',['Образ','Макияж']],
+ ['Расходы',['Расход','300','1200']],
+ ['Списки для поездок',['Поездка','Крем','Да']]
+ ]){
+ await page.locator('[name=export]').selectOption(section);
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ for(const value of expected)expect(raw).toContain('"'+value+'"');
+ expect(raw).not.toContain('SECRET');
+ expect(raw).not.toContain('"id"');
+ if(section==='Расходы')expect(raw).not.toContain('2026-12-20');
+ }
+});
+test('cycle CSV requires explicit confirmation before download',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.set(cycleKey,[{id:'c',name:'Менструация',start:'2026-10-01',end:'2026-10-05'}]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await page.locator('[name=export]').selectOption('Мой цикл');
+ let downloads=0;
+ page.on('download',()=>downloads++);
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ expect(downloads).toBe(0);
+ page.once('dialog',d=>d.accept());
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ expect(raw).toContain('"Начало";"Окончание"');
+ expect(raw).toContain('"2026-10-01";"2026-10-05"');
+});
+
+test('selective deletion preserves linked wishes, trips and expense history',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [productKey,[{id:'p',name:'Тестовый крем',price:500,purchase:'2026-10-01'}]],
+ [wishKey,[{id:'w',name:'Тестовое желание',productId:'p'}]],
+ [tripKey,[{id:'t',name:'Тестовая поездка',items:[{id:'p',checked:true}]}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await page.getByRole('checkbox',{name:'Косметичка · 1',exact:true}).check();
+ const remove=page.getByRole('button',{name:'Удалить выбранные данные'});
+ page.once('dialog',d=>d.dismiss());
+ await remove.click();
+ expect(await page.evaluate(async()=>(await BeautyStorage.get(productKey)).length)).toBe(1);
+ const cancelPrompt=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('НЕВЕРНО')};
+ page.on('dialog',cancelPrompt);
+ await remove.click();
+ page.off('dialog',cancelPrompt);
+ expect(await page.evaluate(async()=>(await BeautyStorage.get(productKey)).length)).toBe(1);
+ const confirmDelete=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('УДАЛИТЬ')};
+ page.on('dialog',confirmDelete);
+ await Promise.all([page.waitForEvent('load'),remove.click()]);
+ page.off('dialog',confirmDelete);
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>({products:await BeautyStorage.get(productKey),wishes:await BeautyStorage.get(wishKey),trips:await BeautyStorage.get(tripKey),expenses:expenseRows()}));
+ expect(result.products).toEqual([]);
+ expect(result.wishes[0].productId).toBeNull();
+ expect(result.trips[0].items).toEqual([]);
+ expect(result.expenses.some(x=>x.name==='Тестовый крем'&&x.price===500)).toBe(true);
+});
+
+test('deleting expenses, references and cycle preserves live procedure costs',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [procedureKey,[{id:'p',name:'Тестовая процедура',type:'Салон',history:[{id:'h',date:'2026-10-01',price:1200,reference:'r'}],appointments:[]}]],
+ [referenceKey,[{id:'r',name:'Тестовый образ',collection:'Общее'}]],
+ [expenseKey,[{id:'e',name:'Ручной расход',date:'2026-10-01',price:300}]],
+ [cycleKey,[{id:'c',name:'Менструация',start:'2026-10-01',end:'2026-10-05'}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ for(const name of ['Расходы · 1','Вдохновение · 1','Мой цикл · 1'])await page.getByRole('checkbox',{name,exact:true}).check();
+ const handler=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('УДАЛИТЬ')};
+ page.on('dialog',handler);
+ await Promise.all([page.waitForEvent('load'),page.getByRole('button',{name:'Удалить выбранные данные'}).click()]);
+ page.off('dialog',handler);
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>({refs:await BeautyStorage.get(referenceKey),cycles:await BeautyStorage.get(cycleKey),manual:await BeautyStorage.get(expenseKey),procedures:await BeautyStorage.get(procedureKey),expenses:expenseRows()}));
+ expect(result.refs).toEqual([]);
+ expect(result.cycles).toEqual([]);
+ expect(result.manual).toEqual([]);
+ expect(result.procedures[0].history[0].reference).toBe('');
+ expect(result.procedures[0].history[0].referenceName).toBe('Тестовый образ');
+ expect(result.expenses.map(x=>x.price)).toEqual([1200]);
+});

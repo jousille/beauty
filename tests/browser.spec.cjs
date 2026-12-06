@@ -664,3 +664,36 @@ test('category management stays open and persists order visibility and reassignm
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  expect(await page.evaluate(()=>({category:products[0].category,exists:allCategories().includes('Тестовая категория')}))).toEqual({category:'Другое',exists:false});
 });
+
+test('reminder preferences persist and expiry reminders are ordered and actionable',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ const date=n=>new Date(Date.parse(localDay())+n*86400000).toISOString().slice(0,10);
+ await saveProducts([{id:'a',name:'Позже',expiry:date(3),status:'Использую'},{id:'b',name:'Просроченный крем',expiry:date(-2),status:'Использую'},{id:'c',name:'Сегодня',expiry:date(0),status:'Использую'},{id:'d',name:'Далеко',expiry:date(8),status:'Использую'},{id:'e',name:'Пустой',expiry:date(-1),status:'Закончилось'}]);
+ go('settings-notifications');
+ });
+ const row=page.locator('#screen form .panel').filter({hasText:'Срок годности средств'});
+ await row.locator('input[type=checkbox]').check();
+ await row.locator('[name=days]').fill('3');
+ await page.getByRole('button',{name:'Сохранить настройки',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Настройки',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const reminders=page.locator('#screen .quick-action').filter({hasText:'срок годности'});
+ await expect(reminders).toHaveCount(3);
+ await expect(reminders.nth(0)).toContainText('Просроченный крем');
+ await expect(reminders.nth(0)).toHaveClass(/reminder-overdue/);
+ await expect(reminders.nth(1)).toContainText('Сегодня');
+ await expect(reminders.nth(2)).toContainText('Позже');
+ await reminders.nth(0).click();
+ await expect(page.locator('[name=name]')).toHaveValue('Просроченный крем');
+ await page.evaluate(()=>go('settings-notifications'));
+ await expect(row.locator('[name=days]')).toHaveValue('3');
+ await row.locator('input[type=checkbox]').uncheck();
+ await page.getByRole('button',{name:'Сохранить настройки',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Настройки',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await expect(reminders).toHaveCount(0);
+});

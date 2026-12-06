@@ -735,3 +735,123 @@ test('backup reminder respects interval and opens backup settings',async({page})
  await reminder.click();
  await expect(page.getByRole('heading',{name:'Хранилище и данные',exact:true})).toBeVisible();
 });
+
+test('backup interface rejects mismatched passwords and previews encrypted copy',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupPasswordRepeat]').fill('different-password');
+ await page.getByRole('button',{name:'Скачать выбранные разделы'}).click();
+ await expect(page.getByText('Пароли не совпадают',{exact:true})).toBeVisible();
+ const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await (await BeautyBackup.create('test-password-123',[productKey])).arrayBuffer())));
+ await page.locator('[name=backupFile]').setInputFiles({name:'test.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.locator('[name=backupPassword]').fill('incorrect-password');
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await expect(page.getByText('Неверный пароль или повреждённая копия.',{exact:true})).toBeVisible();
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await expect(page.getByText('Выберите разделы для восстановления. Остальные данные останутся без изменений.',{exact:true})).toBeVisible();
+ await expect(page.getByText(/Косметичка: 0 записей/)).toBeVisible();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByText('Выберите разделы',{exact:true})).toBeVisible();
+});
+
+test('selective restore through interface preserves wishes and supports cancellation',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const bytes=await page.evaluate(async()=>{
+ await BeautyStorage.set(productKey,[{id:'old',name:'Средство из копии'}]);
+ const blob=await BeautyBackup.create('test-password-123',[productKey]);
+ await BeautyStorage.batch([[productKey,[{id:'new',name:'Новое средство'}]],[wishKey,[{id:'w',name:'Повторная покупка',productId:'new'}]]]);
+ return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupFile]').setInputFiles({name:'test.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).waitFor();
+ await page.locator('#screen label.setting').filter({hasText:'Косметичка'}).last().locator('input').check();
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ expect(await page.evaluate(()=>products.map(p=>p.id))).toEqual(['new']);
+ const dialogs=[];
+ const accept=async d=>{dialogs.push(d.message());await d.accept()};
+ page.on('dialog',accept);
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ page.off('dialog',accept);
+ expect(dialogs.some(x=>x.includes('скорректировать связанные данные'))).toBeTruthy();
+ expect(await page.evaluate(()=>products.map(p=>p.id))).toEqual(['old']);
+ expect(await page.evaluate(()=>wishes.map(w=>[w.id,w.productId]))).toEqual([['w',null]]);
+});
+
+test('restore reconciles missing travel items and procedure references',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const bytes=await page.evaluate(async()=>{
+ const blob=await BeautyBackup.create('test-password-123',[productKey,referenceKey]);
+ await BeautyStorage.batch([[productKey,[{id:'p',name:'Крем'}]],[tripKey,[{id:'t',name:'Поездка',items:[{id:'p',checked:true}]}]],[referenceKey,[{id:'r',name:'Образ'}]],[procedureKey,[{id:'pr',name:'Макияж',type:'Дом',history:[{id:'h',date:localDay(),reference:'r',referenceName:'Образ'}],appointments:[]}]]]);
+ return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupFile]').setInputFiles({name:'test.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).waitFor();
+ for(const name of ['Косметичка','Вдохновение'])await page.locator('#screen label.setting').filter({hasText:name}).last().locator('input').check();
+ page.on('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>trips.map(t=>[t.id,t.items.length]))).toEqual([['t',0]]);
+ expect(await page.evaluate(()=>procedureList.map(p=>[p.id,p.history[0].reference,p.history[0].referenceName]))).toEqual([['pr','','Образ']]);
+});
+test('backup download produces readable encrypted file and records preparation date',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupPasswordRepeat]').fill('test-password-123');
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать выбранные разделы'}).click();
+ const download=await pending;
+ expect(download.suggestedFilename()).toMatch(/\.bpbackup$/);
+ await expect(page.getByText('Файл подготовлен. Проверьте сохранение.',{exact:true})).toBeVisible();
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ const decoded=await page.evaluate(async raw=>BeautyBackup.read(new Blob([raw]),'test-password-123'),raw);
+ expect(decoded.entries.some(x=>x[0]==='beauty-passport.products.v1')).toBeTruthy();
+ expect(decoded.entries.some(x=>x[0]==='beauty-passport.cycle.v1')).toBeFalsy();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await expect(page.getByText(/Последняя подготовленная копия:/)).toBeVisible();
+});
+
+test('CSV export uses readable headers and flattened purchase history',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ await BeautyStorage.set(productKey,[{id:'internal-id',name:'Крем',brand:'Тест',photo:'data:image/png;base64,SECRET',notes:'=1+1',purchases:[{date:'2026-10-01',price:100},{date:'2026-11-01',price:200}]}]);
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await expect(page.getByText('Строк для экспорта: 2',{exact:true})).toBeVisible();
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ expect(download.suggestedFilename()).toContain('Косметичка');
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ expect(raw.charCodeAt(0)).toBe(0xfeff);
+ expect(raw).toContain('"Название";"Бренд"');
+ expect(raw).toContain('2026-10-01');
+ expect(raw).toContain('2026-11-01');
+ expect(raw).toContain("'=1+1");
+ expect(raw).not.toContain('internal-id');
+ expect(raw).not.toContain('SECRET');
+ expect(raw.split('\r\n')).toHaveLength(3);
+});

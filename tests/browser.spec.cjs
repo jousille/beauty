@@ -1060,3 +1060,24 @@ test('repurchase prevents duplicate wishes and preserves expiry history after re
  expect(result.wishes[0]).toMatchObject({productId:'p48',archived:true,shopping:false});
  expect(result.expenses.map(x=>x.price).sort((a,b)=>a-b)).toEqual([1000,1400]);
 });
+
+test('general calendar combines expiry and appointments and filters selected dates',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [productKey,[{id:'cal-p',name:'Календарный крем',expiry:'2026-12-10',status:'Использую'}]],
+ [procedureKey,[{id:'cal-pr',name:'Календарный маникюр',type:'Салон',history:[],appointments:[{id:'cal-a',date:'2026-12-12',time:'12:30'}]}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('#nav').getByRole('button',{name:'Календарь',exact:true}).click();
+ await page.locator('[name=month]').fill('2026-12');
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный крем'})).toBeVisible();
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный маникюр'})).toBeVisible();
+ await page.getByRole('button',{name:'2026-12-10',exact:true}).click();
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный крем'})).toBeVisible();
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный маникюр'})).toHaveCount(0);
+ await page.getByRole('button',{name:'2026-12-12',exact:true}).click();
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный маникюр'})).toContainText('12:30');
+ await expect(page.locator('.calendar-event').filter({hasText:'Календарный крем'})).toHaveCount(0);
+});

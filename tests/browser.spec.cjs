@@ -526,3 +526,33 @@ test('manual expenses support editing, deletion and period totals',async({page})
  await page.getByRole('button',{name:'Всё время',exact:true}).click();
  await expect(total).toHaveText('200,25 ₽');
 });
+
+test('undated purchases appear only in all-time totals and open their exact source',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ await saveProducts([{id:'undated',name:'Крем без даты',category:'Уход за лицом',purchase:'',price:125.50,status:'Использую'},{id:'dated',name:'Маска',category:'Уход за лицом',purchase:localDay(),price:200,status:'Использую'}]);
+ });
+ await page.locator('.tile').filter({hasText:'Расходы'}).click();
+ const total=page.locator('.expense-hero h2');
+ await expect(total).toHaveText('200,00 ₽');
+ await expect(page.getByText('Расходы без даты учитываются только за всё время.')).toBeVisible();
+ await page.getByRole('button',{name:'Год',exact:true}).click();
+ await expect(total).toHaveText('200,00 ₽');
+ await page.getByRole('button',{name:'Всё время',exact:true}).click();
+ await expect(total).toHaveText('325,50 ₽');
+ await page.locator('.expense-entry').filter({hasText:'Крем без даты'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
+ await expect(page.locator('[name=name]')).toHaveValue('Крем без даты');
+});
+test('procedure expense opens the exact completed visit',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ await saveProcedures([{id:'p',name:'Маникюр',type:'Салон',appointments:[],history:[{id:'a',date:'2025-01-01',price:1000,notes:'Первая запись'},{id:'b',date:'2025-02-01',price:2000,notes:'Вторая запись'}]}]);
+ go('expenses');
+ });
+ await page.getByRole('button',{name:'Всё время',exact:true}).click();
+ await page.locator('.expense-entry').filter({hasText:'2025-02-01'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
+ await expect(page.locator('[name=price]')).toHaveValue('2000');
+ await expect(page.locator('[name=notes]')).toHaveValue('Вторая запись');
+});

@@ -297,3 +297,107 @@ test('wishlist print content respects selected items and privacy options',async(
  await expect(page.locator('.wish-print')).toContainText('Помада');
  await expect(page.locator('.wish-print')).not.toContainText(/999|example.com|Личное/);
 });
+
+test('wishlist item keeps its photo and priority through editing and archiving',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ const wishlistTile=page.locator('.tile').filter({hasText:'Хочу купить'});
+ const card=page.locator('.wish-card');
+ const save=page.getByRole('button',{name:'Сохранить',exact:true});
+ await wishlistTile.click();
+ await page.getByRole('button',{name:'+ Добавить',exact:true}).click();
+ await page.locator('[name=name]').fill('Вишнёвая помада');
+ await page.locator('[name=priority]').selectOption('Высокий');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
+ await page.locator('[name=photo]').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:png});
+ await save.click();
+ await expect(card.getByText('Высокий приоритет',{exact:true})).toBeVisible();
+
+ await page.reload();
+ await wishlistTile.click();
+ const photo=card.getByRole('img',{name:'Вишнёвая помада'});
+ await expect(photo).toHaveJSProperty('naturalWidth',1);
+ await expect(card.getByText('Высокий приоритет',{exact:true})).toBeVisible();
+ await card.getByRole('button',{name:'Вишнёвая помада',exact:true}).click();
+ await expect(page.locator('[name=priority]')).toHaveValue('Высокий');
+ await page.locator('[name=priority]').selectOption('Низкий');
+ await save.click();
+ await expect(card.getByText('Высокий приоритет',{exact:true})).toHaveCount(0);
+ await expect(photo).toHaveJSProperty('naturalWidth',1);
+
+ await card.getByRole('button',{name:'В архив',exact:true}).click();
+ await expect(card).toHaveCount(0);
+ await page.getByRole('button',{name:'Архив',exact:true}).click();
+ await expect(photo).toBeVisible();
+ await card.getByRole('button',{name:'Вернуть',exact:true}).click();
+ await expect(card).toHaveCount(0);
+ await page.getByRole('button',{name:'Все желания',exact:true}).click();
+ await card.getByRole('button',{name:'Вишнёвая помада',exact:true}).click();
+ await expect(page.locator('[name=priority]')).toHaveValue('Низкий');
+ await page.getByRole('button',{name:'Убрать фото',exact:true}).click();
+ await save.click();
+ await expect(card).toHaveCount(1);
+ await expect(photo).toHaveCount(0);
+ await card.getByRole('button',{name:'В архив',exact:true}).click();
+ await expect(card).toHaveCount(0);
+ await page.getByRole('button',{name:'Архив',exact:true}).click();
+ await expect(card).toHaveCount(1);
+ await expect(photo).toHaveCount(0);
+ page.once('dialog',dialog=>dialog.accept());
+ await card.getByRole('button',{name:'Удалить',exact:true}).click();
+ await expect(card).toHaveCount(0);
+});
+
+test('shopping estimates include only active shopping items and stay out of actual expenses',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+  await saveList(wishKey,[
+   {id:'cream',name:'Крем',price:'1200.50',shopping:true},
+   {id:'lipstick',name:'Помада',price:'299.50',shopping:true},
+   {id:'serum',name:'Сыворотка',price:'',shopping:true},
+   {id:'perfume',name:'Аромат',price:'3000',shopping:false},
+   {id:'archived',name:'Архивное средство',price:'5000',shopping:true,archived:true},
+  ]);
+ });
+ const home=page.locator('#nav').getByRole('button',{name:'Главная',exact:true});
+ const wishlistTile=page.locator('.tile').filter({hasText:'Хочу купить'});
+ const expensesTile=page.locator('.tile').filter({hasText:'Расходы'});
+ const shopping=page.getByRole('button',{name:'Список покупок',exact:true});
+ const cards=page.locator('.wish-card');
+ const summary=page.locator('.wish-summary');
+ const total=summary.getByRole('heading');
+ const expenseTotal=page.locator('.expense-hero').getByRole('heading');
+ const allTime=page.getByRole('button',{name:'Всё время',exact:true});
+
+ await wishlistTile.click();
+ await shopping.click();
+ await expect(cards.locator('.cosmetic-name')).toHaveText(['Крем','Помада','Сыворотка']);
+ await expect(total).toHaveText('1 500,00 ₽');
+ await expect(summary).toContainText('3 позиций · 1 без цены');
+ await cards.filter({hasText:'Помада'}).getByRole('button',{name:'Убрать из покупок',exact:true}).click();
+ await expect(total).toHaveText('1 200,50 ₽');
+ await expect(summary).toContainText('2 позиций · 1 без цены');
+
+ await home.click();
+ await expensesTile.click();
+ await allTime.click();
+ await expect(expenseTotal).toHaveText('0,00 ₽');
+ await expect(page.locator('.expense-entry')).toHaveCount(0);
+
+ await home.click();
+ await wishlistTile.click();
+ await shopping.click();
+ await cards.filter({hasText:'Крем'}).getByRole('button',{name:'Куплено',exact:true}).click();
+ await page.locator('[name=price]').fill('950');
+ await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
+ await expect(cards.locator('.cosmetic-name')).toHaveText(['Сыворотка']);
+ await expect(total).toHaveText('—');
+
+ await home.click();
+ await expensesTile.click();
+ await allTime.click();
+ await expect(expenseTotal).toHaveText('950,00 ₽');
+ const entry=page.locator('.expense-entry');
+ await expect(entry).toHaveCount(1);
+ await expect(entry).toContainText('Крем');
+});

@@ -1081,3 +1081,25 @@ test('general calendar combines expiry and appointments and filters selected dat
  await expect(page.locator('.calendar-event').filter({hasText:'Календарный маникюр'})).toContainText('12:30');
  await expect(page.locator('.calendar-event').filter({hasText:'Календарный крем'})).toHaveCount(0);
 });
+
+test('hidden cosmetics disappear from calendar but retain expenses and return after enabling',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'hidden-p',name:'Скрываемый крем',status:'Использую',expiry:'2026-12-10',purchase:'2026-12-01',price:450}]);go('settings-modules')});
+ await page.getByLabel('Косметичка',{exact:true}).uncheck();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('#nav').getByRole('button',{name:'Календарь',exact:true}).click();
+ await page.locator('[name=month]').fill('2026-12');
+ await expect(page.locator('.calendar-event').filter({hasText:'Скрываемый крем'})).toHaveCount(0);
+ expect(await page.evaluate(()=>expenseRows().map(x=>x.price))).toEqual([450]);
+ await page.evaluate(()=>go('settings-modules'));
+ await page.getByLabel('Косметичка',{exact:true}).check();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('#nav').getByRole('button',{name:'Календарь',exact:true}).click();
+ await page.locator('[name=month]').fill('2026-12');
+ await expect(page.locator('.calendar-event').filter({hasText:'Скрываемый крем'})).toBeVisible();
+ expect(await page.evaluate(()=>products.length)).toBe(1);
+ expect(await page.evaluate(()=>expenseRows().map(x=>x.price))).toEqual([450]);
+});

@@ -401,3 +401,61 @@ test('shopping estimates include only active shopping items and stay out of actu
  await expect(entry).toHaveCount(1);
  await expect(entry).toContainText('Крем');
 });
+
+test('inspiration saves a photographed reference, filters collections and preserves a link after photo removal',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ const tile=page.locator('.tile').filter({hasText:'Вдохновение'});
+ const add=page.getByRole('button',{name:'+ Добавить',exact:true});
+ const save=page.getByRole('button',{name:'Сохранить',exact:true});
+ const cards=page.locator('.mood-card');
+ const source='https://example.com/makeup';
+ await tile.click();
+ await add.click();
+ await page.locator('[name=name]').fill('Вишнёвый макияж');
+ await page.locator('[name=custom]').fill('Вечерние образы');
+ await page.locator('[name=link]').fill(source);
+ await page.locator('[name=notes]').fill('Матовая помада');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
+ await page.locator('[name=photo]').setInputFiles({name:'makeup.png',mimeType:'image/png',buffer:png});
+ await save.click();
+ await expect(cards).toHaveCount(1);
+
+ await add.click();
+ await page.locator('[name=name]').fill('Короткое каре');
+ await page.locator('[name=collection]').selectOption('Причёски');
+ await page.locator('[name=link]').fill('https://example.com/hair');
+ await save.click();
+ await expect(cards).toHaveCount(2);
+
+ await page.reload();
+ await tile.click();
+ const collection=page.getByRole('button',{name:'Вечерние образы',exact:true});
+ await collection.click();
+ await expect(collection).toHaveAttribute('aria-pressed','true');
+ await expect(cards).toHaveCount(1);
+ const openReference=page.getByRole('button',{name:'Открыть Вишнёвый макияж',exact:true});
+ await openReference.click();
+ const detail=page.locator('.mood-detail');
+ const photo=detail.getByRole('img',{name:'Вишнёвый макияж'});
+ const link=detail.getByRole('link',{name:'Открыть источник'});
+ await expect(photo).toHaveJSProperty('naturalWidth',1);
+ await expect(detail).toContainText('Матовая помада');
+ await expect(link).toHaveAttribute('href',source);
+
+ await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+ await page.locator('[name=notes]').fill('Вишнёвая помада без блеска');
+ await page.getByRole('button',{name:'Убрать фото',exact:true}).click();
+ await save.click();
+ await expect(cards).toHaveCount(1);
+ await expect(cards).toContainText('Сохранённая ссылка');
+ await openReference.click();
+ await expect(photo).toHaveCount(0);
+ await expect(link).toHaveAttribute('href',source);
+ await expect(detail).toContainText('Вишнёвая помада без блеска');
+
+ page.once('dialog',dialog=>dialog.accept());
+ await detail.getByRole('button',{name:'Удалить',exact:true}).click();
+ await expect(collection).toHaveCount(0);
+ await expect(cards).toHaveCount(1);
+ await expect(cards).toContainText('Короткое каре');
+});

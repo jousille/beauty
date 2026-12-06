@@ -1103,3 +1103,32 @@ test('hidden cosmetics disappear from calendar but retain expenses and return af
  expect(await page.evaluate(()=>products.length)).toBe(1);
  expect(await page.evaluate(()=>expenseRows().map(x=>x.price))).toEqual([450]);
 });
+
+test('full encrypted backup restores all seven modules and linked records',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const fixture=await page.evaluate(async()=>{
+ const entries=[[productKey,[{id:'p',name:'Крем',price:450,purchase:'2026-12-01'}]],[tripKey,[{id:'t',name:'Поездка',items:[{id:'p',checked:true}]}]],[wishKey,[{id:'w',name:'Крем',productId:'p'}]],[referenceKey,[{id:'r',name:'Образ',link:'https://example.com'}]],[procedureKey,[{id:'pr',name:'Маникюр',type:'Салон',history:[{id:'h',date:'2026-12-01',price:900,reference:'r',referenceName:'Образ'}],appointments:[]} ]],[expenseKey,[{id:'e',name:'Расход',date:'2026-12-01',price:150}]],[cycleKey,[{id:'c',name:'Менструация',start:'2026-11-01',end:'2026-11-05'}]],[notificationKey,[{id:'expiry',name:'Срок годности',enabled:true,days:7}]]];
+ await BeautyStorage.batch(entries);
+ localStorage.setItem('beauty-passport.settings.v1',JSON.stringify(['cycle']));
+ const blob=await BeautyBackup.create('test-password-123');
+ await BeautyStorage.batch(entries.map(([k])=>[k,[]]));
+ localStorage.removeItem('beauty-passport.settings.v1');
+ return {entries,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupFile]').setInputFiles({name:'full.bpbackup',mimeType:'application/json',buffer:Buffer.from(fixture.bytes)});
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).waitFor();
+ for(const [name] of await page.evaluate(()=>BeautyBackup.groups))await page.locator('#screen label.setting').filter({hasText:name}).last().locator('input').check();
+ page.on('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const restored=await page.evaluate(async keys=>Promise.all(keys.map(async k=>[k,await BeautyStorage.get(k)])),fixture.entries.map(([k])=>k));
+ expect(restored).toEqual(fixture.entries);
+ expect(await page.evaluate(()=>expenseRows().map(x=>x.price).sort((a,b)=>a-b))).toEqual([150,450,900]);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('beauty-passport.settings.v1')))).toEqual(['cycle']);
+});

@@ -492,3 +492,37 @@ test('collection rename and removal preserve references and persist after reload
  await page.getByRole('button',{name:'Открыть Образ',exact:true}).click();
  await expect(page.getByRole('link',{name:'Открыть источник'})).toHaveAttribute('href','https://example.com/look');
 });
+
+test('manual expenses support editing, deletion and period totals',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('.tile').filter({hasText:'Расходы'}).click();
+ const total=page.locator('.expense-hero h2');
+ const add=page.getByRole('button',{name:'+ Добавить',exact:true});
+ for(const [name,date,price] of [['Крем','2025-01-15','100.15'],['Маска','2025-02-15','200.25']]){
+  await add.click();
+  await page.locator('[name=name]').fill(name);
+  await page.locator('[name=date]').fill(date);
+  await page.locator('[name=price]').fill(price);
+  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await expect(add).toBeVisible();
+ }
+ await page.getByRole('button',{name:'Всё время',exact:true}).click();
+ await expect(total).toHaveText('300,40 ₽');
+ await page.getByRole('button',{name:'Год',exact:true}).click();
+ await page.locator('[name=period]').fill('2025');
+ await page.locator('[name=period]').dispatchEvent('change');
+ await expect(total).toHaveText('300,40 ₽');
+ await page.getByRole('button',{name:'Месяц',exact:true}).click();
+ await page.locator('[name=period]').fill('2025-01');
+ await page.locator('[name=period]').dispatchEvent('change');
+ await expect(total).toHaveText('100,15 ₽');
+ await page.locator('.expense-entry').getByRole('button',{name:'Редактировать',exact:true}).click();
+ await page.locator('[name=price]').fill('50.05');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(total).toHaveText('50,05 ₽');
+ page.once('dialog',d=>d.accept());
+ await page.locator('.expense-entry').getByRole('button',{name:'Удалить',exact:true}).click();
+ await expect(total).toHaveText('0,00 ₽');
+ await page.getByRole('button',{name:'Всё время',exact:true}).click();
+ await expect(total).toHaveText('200,25 ₽');
+});

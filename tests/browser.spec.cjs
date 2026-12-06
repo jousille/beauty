@@ -1035,3 +1035,28 @@ test('reference to planned visit, calendar, completion and actual expenses',asyn
  await page.locator('#nav').getByRole('button',{name:'Календарь',exact:true}).click();
  await expect(page.locator('.calendar-event').filter({hasText:'Тестовый маникюр'})).toHaveCount(0);
 });
+
+test('repurchase prevents duplicate wishes and preserves expiry history after reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>saveProducts([{id:'p48',name:'Крем повторной покупки',category:'Уход за лицом',purchase:'2026-10-01',price:1000,expiry:'2027-01-01',status:'Закончилось'}]));
+ await page.evaluate(()=>repurchase(products[0]));
+ await expect.poll(()=>page.evaluate(()=>wishes.length)).toBe(1);
+ await page.evaluate(()=>repurchase(products[0]));
+ expect(await page.evaluate(()=>wishes.length)).toBe(1);
+ await page.evaluate(()=>{go('wishlist');purchaseWish(wishes[0])});
+ await page.locator('[name=date]').fill('2026-11-01');
+ await page.locator('[name=price]').fill('1400');
+ await page.locator('[name=expiry]').fill('2027-06-01');
+ await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].purchases?.length)).toBe(2);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(()=>({products,wishes,expenses:expenseRows()}));
+ expect(result.products).toHaveLength(1);
+ expect(result.products[0]).toMatchObject({id:'p48',purchase:'2026-11-01',price:1400,expiry:'2027-06-01',status:'В запасе'});
+ expect(result.products[0].purchases.map(x=>[x.date,x.price,x.expiry])).toEqual([['2026-10-01',1000,'2027-01-01'],['2026-11-01',1400,'2027-06-01']]);
+ expect(result.wishes).toHaveLength(1);
+ expect(result.wishes[0]).toMatchObject({productId:'p48',archived:true,shopping:false});
+ expect(result.expenses.map(x=>x.price).sort((a,b)=>a-b)).toEqual([1000,1400]);
+});

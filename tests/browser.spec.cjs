@@ -172,3 +172,26 @@ test('expiry reminder respects preference and hidden module',async({page})=>{
  await page.evaluate(()=>{hidden=['cosmetics'];go('home')});
  await expect(page.getByText('Тестовый крем · срок годности',{exact:true})).toHaveCount(0);
 });
+
+test('rescheduling updates existing appointment without expenses',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{const p={id:'p',name:'Маникюр',type:'Салон',history:[],appointments:[{id:'a',date:'2026-12-12',time:'14:30',master:'Анна'}]};await saveProcedures([p]);procedureEvent(p,p.appointments[0],true)});
+ await page.locator('[name=date]').fill('2026-12-15');
+ await page.locator('[name=time]').fill('16:00');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>procedureList[0].appointments[0].date)).toBe('2026-12-15');
+ expect(await page.evaluate(()=>({count:procedureList[0].appointments.length,id:procedureList[0].appointments[0].id,time:procedureList[0].appointments[0].time,expenses:expenseRows().length}))).toEqual({count:1,id:'a',time:'16:00',expenses:0});
+});
+test('editing completed procedure corrects expense and removes photo',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{const p={id:'p',name:'Маникюр',type:'Салон',master:'Новый мастер',interval:21,appointments:[],history:[{id:'h',date:'2026-01-01',price:2500,master:'Анна',photo:'data:image/png;base64,iVBORw0KGgo='}]};await saveProcedures([p]);procedureEvent(p,null,false,p.history[0])});
+ await expect(page.locator('[name=price]')).toHaveValue('2500');
+ await page.locator('[name=price]').fill('2800');
+ await page.locator('[name=date]').fill('2026-01-02');
+ await page.getByRole('button',{name:'Удалить фото',exact:true}).click();
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>procedureList[0].history[0].price)).toBe(2800);
+ expect(await page.evaluate(()=>({count:procedureList[0].history.length,id:procedureList[0].history[0].id,photo:procedureList[0].history[0].photo,master:procedureList[0].master,total:expenseRows().reduce((s,x)=>s+x.price,0),next:procedureDates(procedureList[0]).next}))).toEqual({count:1,id:'h',photo:'',master:'Новый мастер',total:2800,next:'2026-01-23'});
+});

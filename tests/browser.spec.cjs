@@ -969,3 +969,23 @@ test('deleting expenses, references and cycle preserves live procedure costs',as
  expect(result.procedures[0].history[0].referenceName).toBe('Тестовый образ');
  expect(result.expenses.map(x=>x.price)).toEqual([1200]);
 });
+
+test('wishlist purchase transfers actual price into cosmetics and expenses exactly once',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.set(wishKey,[{id:'w',name:'Тестовая помада',price:900,shopping:true,priority:'Высокий',category:'Макияж'}]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('wishlist');purchaseWish(wishes[0])});
+ await page.locator('[name=price]').fill('750');
+ await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products.length)).toBe(1);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(()=>({products,wishes,expenses:expenseRows()}));
+ expect(result.products[0].name).toBe('Тестовая помада');
+ expect(result.products[0].price).toBe(750);
+ expect(result.wishes[0].archived).toBe(true);
+ expect(result.wishes[0].shopping).toBe(false);
+ expect(result.expenses.map(x=>x.price)).toEqual([750]);
+});

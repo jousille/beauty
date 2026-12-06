@@ -697,3 +697,41 @@ test('reminder preferences persist and expiry reminders are ordered and actionab
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await expect(reminders).toHaveCount(0);
 });
+
+test('procedure reminders open completion and exact planned visit',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ const date=n=>new Date(Date.parse(localDay())+n*86400000).toISOString().slice(0,10);
+ await saveProcedures([{id:'p',name:'Маникюр',type:'Салон',interval:14,reminder:true,history:[{id:'h',date:date(-15)}],appointments:[{id:'a',date:date(1),time:'12:30',master:'Анна',notes:'Следующий визит'},{id:'b',date:date(-1),time:'10:00'}]}]);
+ notificationPrefs=[{id:'repeat',enabled:true,days:3},{id:'appointment',enabled:true,days:1}];
+ await BeautyStorage.set(notificationKey,notificationPrefs);go('home');
+ });
+ const repeat=page.locator('#screen .quick-action').filter({hasText:'Маникюр · повторение'});
+ const visit=page.locator('#screen .quick-action').filter({hasText:'Маникюр · посещение'});
+ await expect(repeat).toHaveClass(/reminder-overdue/);
+ await expect(visit).toHaveCount(1);
+ await repeat.click();
+ await expect(page.getByRole('heading',{name:'Отметить выполнение',exact:true})).toBeVisible();
+ await page.evaluate(()=>go('home'));
+ await visit.click();
+ await expect(page.getByRole('heading',{name:'Редактировать посещение',exact:true})).toBeVisible();
+ await expect(page.locator('[name=time]')).toHaveValue('12:30');
+ await expect(page.locator('[name=master]')).toHaveValue('Анна');
+ await expect(page.locator('[name=notes]')).toHaveValue('Следующий визит');
+});
+test('backup reminder respects interval and opens backup settings',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ notificationPrefs=[{id:'backup',enabled:true,days:7}];
+ await BeautyStorage.set(notificationKey,notificationPrefs);
+ lastBackup=localDay();go('home');
+ });
+ const reminder=page.locator('#screen .quick-action').filter({hasText:'Резервная копия'});
+ await expect(reminder).toHaveCount(0);
+ await page.evaluate(()=>{lastBackup=new Date(Date.parse(localDay())-7*86400000).toISOString().slice(0,10);go('home')});
+ await expect(reminder).toBeVisible();
+ await reminder.click();
+ await expect(page.getByRole('heading',{name:'Хранилище и данные',exact:true})).toBeVisible();
+});

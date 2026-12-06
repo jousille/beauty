@@ -417,6 +417,8 @@ test('inspiration saves a photographed reference, filters collections and preser
  await page.locator('[name=notes]').fill('Матовая помада');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
  await page.locator('[name=photo]').setInputFiles({name:'makeup.png',mimeType:'image/png',buffer:png});
+ await expect(page.getByRole('img',{name:'Референс',exact:true})).toBeVisible();
+ await expect(save).toBeEnabled();
  await save.click();
  await expect(cards).toHaveCount(1);
 
@@ -458,4 +460,35 @@ test('inspiration saves a photographed reference, filters collections and preser
  await expect(collection).toHaveCount(0);
  await expect(cards).toHaveCount(1);
  await expect(cards).toContainText('Короткое каре');
+});
+
+test('collection rename and removal preserve references and persist after reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ const tile=page.locator('.tile').filter({hasText:'Вдохновение'});
+ await tile.click();
+ await page.getByRole('button',{name:'+ Добавить',exact:true}).click();
+ await page.locator('[name=name]').fill('Образ');
+ await page.locator('[name=custom]').fill('Вечер');
+ await page.locator('[name=link]').fill('https://example.com/look');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await page.getByRole('button',{name:'Вечер',exact:true}).click();
+ const manage=page.getByRole('button',{name:'Управление коллекциями',exact:true});
+ await manage.click();
+ await page.locator('[name=name]').fill('Праздник');
+ await page.getByRole('button',{name:'Переименовать',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Праздник',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Все образы',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.reload();
+ await tile.click();
+ await manage.click();
+ const general=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Общее',exact:true})});
+ await expect(general.getByRole('button')).toHaveCount(0);
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Удалить коллекцию',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Общее',exact:true})).toBeVisible();
+ await page.reload();
+ await tile.click();
+ await page.getByRole('button',{name:'Общее',exact:true}).click();
+ await page.getByRole('button',{name:'Открыть Образ',exact:true}).click();
+ await expect(page.getByRole('link',{name:'Открыть источник'})).toHaveAttribute('href','https://example.com/look');
 });

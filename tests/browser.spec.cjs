@@ -636,7 +636,7 @@ test('category management stays open and persists order visibility and reassignm
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(()=>go('settings-categories'));
  await page.locator('[name=newCategory]').fill('Тестовая категория');
- await page.getByRole('button',{name:'Добавить',exact:true}).click();
+ await page.locator('#screen').getByRole('button',{name:'Добавить',exact:true}).click();
  const row=page.locator('#screen .panel .panel').filter({has:page.getByText('Тестовая категория',{exact:true})});
  await expect(row).toBeVisible();
  const index=await page.evaluate(()=>categories.indexOf('Тестовая категория'));

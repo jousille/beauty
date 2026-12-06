@@ -195,3 +195,33 @@ test('editing completed procedure corrects expense and removes photo',async({pag
  await expect.poll(()=>page.evaluate(()=>procedureList[0].history[0].price)).toBe(2800);
  expect(await page.evaluate(()=>({count:procedureList[0].history.length,id:procedureList[0].history[0].id,photo:procedureList[0].history[0].photo,master:procedureList[0].master,total:expenseRows().reduce((s,x)=>s+x.price,0),next:procedureDates(procedureList[0]).next}))).toEqual({count:1,id:'h',photo:'',master:'Новый мастер',total:2800,next:'2026-01-23'});
 });
+
+test('cosmetic search reset and archive restoration',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую',category:'Другое',created:1},{id:'q',name:'Помада',status:'Закончилось',category:'Другое',created:2}]);go('cosmetics')});
+ await page.locator('[name=q]').fill('несуществующее');
+ await expect(page.locator('.cosmetic-card')).toHaveCount(0);
+ await page.getByText('Фильтры и сортировка',{exact:true}).click();
+ await page.getByRole('button',{name:'Сбросить',exact:true}).click();
+ await expect(page.locator('.cosmetic-card')).toHaveCount(1);
+ await page.getByRole('button',{name:'Архив',exact:true}).click();
+ await page.getByRole('button',{name:'Помада',exact:true}).click();
+ await page.locator('[name=status]').selectOption('Использую');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products.find(p=>p.id==='q').status)).toBe('Использую');
+ await page.getByRole('button',{name:'Мои средства',exact:true}).click();
+ await expect(page.locator('.cosmetic-card')).toHaveCount(2);
+});
+test('deleting product unlinks travel and wishlist records',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ await saveProducts([{id:'p',name:'Крем',status:'Закончилось'}]);
+ wishes=[{id:'w',name:'Крем',productId:'p'}];trips=[{id:'t',name:'Поездка',items:[{id:'p',checked:true}]}];
+ await saveProducts([]);
+ return {wish:wishes[0],trip:trips[0]};
+ });
+ expect(result.wish.productId).toBeNull();
+ expect(result.trip.items).toEqual([]);
+});

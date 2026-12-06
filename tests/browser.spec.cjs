@@ -272,3 +272,28 @@ test('cosmetics sorted by expiry with undated products last',async({page})=>{
  await page.locator('[name=o]').selectOption('expiry');
  await expect(page.locator('.cosmetic-name')).toHaveText(['Раньше','Позже','Без даты']);
 });
+
+test('wishlist shopping selection and sharing excludes archived and optional details',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveList(wishKey,[{id:'a',name:'Крем',price:'1200',shopping:true,link:'https://example.com/cream',priority:'Высокий'},{id:'b',name:'Помада',price:'900',shopping:false},{id:'c',name:'Архивное средство',archived:true}]);go('wishlist')});
+ await page.getByRole('button',{name:'Список покупок',exact:true}).click();
+ await expect(page.locator('.wish-card')).toHaveCount(1);
+ await page.getByRole('button',{name:'Поделиться списком'}).click();
+ const preview=page.locator('textarea[readonly]');
+ await expect(preview).toHaveValue(/Крем/);
+ await expect(preview).not.toHaveValue(/Помада|Архивное средство/);
+ await page.locator('[name=prices]').uncheck();
+ await page.locator('[name=links]').uncheck();
+ await expect(preview).not.toHaveValue(/1200|1.200|example.com/);
+ await page.getByRole('button',{name:'Выбрать все',exact:true}).click();
+ await expect(preview).toHaveValue(/Помада/);
+ await expect(preview).not.toHaveValue(/Архивное средство/);
+});
+test('wishlist print content respects selected items and privacy options',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{window.print=()=>{};printWishList([{name:'Помада',brand:'Brand',shade:'01',price:'999',link:'https://example.com',notes:'Личное'}],false,false)});
+ await expect(page.locator('.wish-print')).toContainText('Помада');
+ await expect(page.locator('.wish-print')).not.toContainText(/999|example.com|Личное/);
+});

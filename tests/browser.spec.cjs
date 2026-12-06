@@ -225,3 +225,50 @@ test('deleting product unlinks travel and wishlist records',async({page})=>{
  expect(result.wish.productId).toBeNull();
  expect(result.trip.items).toEqual([]);
 });
+
+test('minimal cosmetic entry and photo replacement and removal',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>editProduct());
+ await page.locator('[name=name]').fill('Крем');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products.length)).toBe(1);
+ await page.evaluate(()=>editProduct(products[0]));
+ await page.locator('summary').filter({hasText:'Фото или скриншот'}).click();
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
+ await page.locator('[name=photo]').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:png});
+ await expect(page.locator('.product-photo')).toBeVisible();
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].photo.startsWith('data:image/jpeg'))).toBe(true);
+ await page.evaluate(()=>editProduct(products[0]));
+ await page.locator('[name=photo]').setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:png});
+ await page.getByRole('button',{name:'Убрать фото',exact:true}).click();
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].photo)).toBe('');
+});
+test('travel list rename and packed state survive reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую'}]);go('travel')});
+ await page.locator('[name=name]').fill('Отпуск');
+ await page.getByRole('button',{name:'Создать список'}).click();
+ await page.getByRole('button',{name:'＋ Крем',exact:true}).click();
+ await page.getByRole('checkbox',{name:'Упаковано: Крем'}).check();
+ await expect.poll(()=>page.evaluate(()=>trips[0].items[0].checked)).toBe(true);
+ page.once('dialog',d=>d.accept('Море'));
+ await page.getByRole('button',{name:'Переименовать',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>trips[0].name)).toBe('Море');
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('travel'));
+ await expect(page.getByText('Море',{exact:true})).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:'Упаковано: Крем'})).toBeChecked();
+});
+test('cosmetics sorted by expiry with undated products last',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'a',name:'Без даты',status:'Использую',created:3},{id:'b',name:'Позже',status:'Использую',expiry:'2027-03-01',created:2},{id:'c',name:'Раньше',status:'Использую',expiry:'2027-01-01',created:1}]);go('cosmetics')});
+ await page.getByText('Фильтры и сортировка',{exact:true}).click();
+ await page.locator('[name=o]').selectOption('expiry');
+ await expect(page.locator('.cosmetic-name')).toHaveText(['Раньше','Позже','Без даты']);
+});

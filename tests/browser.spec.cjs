@@ -942,3 +942,30 @@ test('selective deletion preserves linked wishes, trips and expense history',asy
  expect(result.trips[0].items).toEqual([]);
  expect(result.expenses.some(x=>x.name==='Тестовый крем'&&x.price===500)).toBe(true);
 });
+
+test('deleting expenses, references and cycle preserves live procedure costs',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [procedureKey,[{id:'p',name:'Тестовая процедура',type:'Салон',history:[{id:'h',date:'2026-10-01',price:1200,reference:'r'}],appointments:[]}]],
+ [referenceKey,[{id:'r',name:'Тестовый образ',collection:'Общее'}]],
+ [expenseKey,[{id:'e',name:'Ручной расход',date:'2026-10-01',price:300}]],
+ [cycleKey,[{id:'c',name:'Менструация',start:'2026-10-01',end:'2026-10-05'}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ for(const name of ['Расходы · 1','Вдохновение · 1','Мой цикл · 1'])await page.getByRole('checkbox',{name,exact:true}).check();
+ const handler=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('УДАЛИТЬ')};
+ page.on('dialog',handler);
+ await Promise.all([page.waitForEvent('load'),page.getByRole('button',{name:'Удалить выбранные данные'}).click()]);
+ page.off('dialog',handler);
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>({refs:await BeautyStorage.get(referenceKey),cycles:await BeautyStorage.get(cycleKey),manual:await BeautyStorage.get(expenseKey),procedures:await BeautyStorage.get(procedureKey),expenses:expenseRows()}));
+ expect(result.refs).toEqual([]);
+ expect(result.cycles).toEqual([]);
+ expect(result.manual).toEqual([]);
+ expect(result.procedures[0].history[0].reference).toBe('');
+ expect(result.procedures[0].history[0].referenceName).toBe('Тестовый образ');
+ expect(result.expenses.map(x=>x.price)).toEqual([1200]);
+});

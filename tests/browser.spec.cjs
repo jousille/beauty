@@ -855,3 +855,57 @@ test('CSV export uses readable headers and flattened purchase history',async({pa
  expect(raw).not.toContain('SECRET');
  expect(raw.split('\r\n')).toHaveLength(3);
 });
+
+test('CSV exports procedures, wishes, references, expenses and travel lists',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [productKey,[{id:'p',name:'Крем'}]],
+ [procedureKey,[{id:'pr',name:'Маникюр',type:'Салон',history:[{id:'h',date:'2026-10-01',price:1200,reference:'r'}],appointments:[{id:'a',date:'2026-12-20',time:'12:00'}]}]],
+ [referenceKey,[{id:'r',name:'Образ',collection:'Макияж',photo:'SECRET'}]],
+ [wishKey,[{id:'w',name:'Помада',price:900,shopping:true,priority:'Высокий'}]],
+ [expenseKey,[{id:'e',name:'Расход',date:'2026-10-02',price:300,category:'Другое'}]],
+ [tripKey,[{id:'t',name:'Поездка',items:[{id:'p',checked:true}]}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ for(const [section,expected] of [
+ ['Процедуры',['Маникюр','Выполнено','Запланировано','Образ','12:00']],
+ ['Хочу купить',['Помада','Высокий','900']],
+ ['Вдохновение',['Образ','Макияж']],
+ ['Расходы',['Расход','300','1200']],
+ ['Списки для поездок',['Поездка','Крем','Да']]
+ ]){
+ await page.locator('[name=export]').selectOption(section);
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ for(const value of expected)expect(raw).toContain('"'+value+'"');
+ expect(raw).not.toContain('SECRET');
+ expect(raw).not.toContain('"id"');
+ if(section==='Расходы')expect(raw).not.toContain('2026-12-20');
+ }
+});
+test('cycle CSV requires explicit confirmation before download',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.set(cycleKey,[{id:'c',name:'Менструация',start:'2026-10-01',end:'2026-10-05'}]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await page.locator('[name=export]').selectOption('Мой цикл');
+ let downloads=0;
+ page.on('download',()=>downloads++);
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ expect(downloads).toBe(0);
+ page.once('dialog',d=>d.accept());
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Скачать CSV'}).click();
+ const download=await pending;
+ const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+ expect(raw).toContain('"Начало";"Окончание"');
+ expect(raw).toContain('"2026-10-01";"2026-10-05"');
+});

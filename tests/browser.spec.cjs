@@ -909,3 +909,36 @@ test('cycle CSV requires explicit confirmation before download',async({page})=>{
  expect(raw).toContain('"Начало";"Окончание"');
  expect(raw).toContain('"2026-10-01";"2026-10-05"');
 });
+
+test('selective deletion preserves linked wishes, trips and expense history',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>BeautyStorage.batch([
+ [productKey,[{id:'p',name:'Тестовый крем',price:500,purchase:'2026-10-01'}]],
+ [wishKey,[{id:'w',name:'Тестовое желание',productId:'p'}]],
+ [tripKey,[{id:'t',name:'Тестовая поездка',items:[{id:'p',checked:true}]}]]
+ ]));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-data'));
+ await page.getByRole('checkbox',{name:'Косметичка · 1',exact:true}).check();
+ const remove=page.getByRole('button',{name:'Удалить выбранные данные'});
+ page.once('dialog',d=>d.dismiss());
+ await remove.click();
+ expect(await page.evaluate(async()=>(await BeautyStorage.get(productKey)).length)).toBe(1);
+ const cancelPrompt=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('НЕВЕРНО')};
+ page.on('dialog',cancelPrompt);
+ await remove.click();
+ page.off('dialog',cancelPrompt);
+ expect(await page.evaluate(async()=>(await BeautyStorage.get(productKey)).length)).toBe(1);
+ const confirmDelete=async d=>{if(d.type()==='confirm')await d.accept();else await d.accept('УДАЛИТЬ')};
+ page.on('dialog',confirmDelete);
+ await Promise.all([page.waitForEvent('load'),remove.click()]);
+ page.off('dialog',confirmDelete);
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>({products:await BeautyStorage.get(productKey),wishes:await BeautyStorage.get(wishKey),trips:await BeautyStorage.get(tripKey),expenses:expenseRows()}));
+ expect(result.products).toEqual([]);
+ expect(result.wishes[0].productId).toBeNull();
+ expect(result.trips[0].items).toEqual([]);
+ expect(result.expenses.some(x=>x.name==='Тестовый крем'&&x.price===500)).toBe(true);
+});

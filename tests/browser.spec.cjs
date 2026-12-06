@@ -756,3 +756,34 @@ test('backup interface rejects mismatched passwords and previews encrypted copy'
  await page.getByRole('button',{name:'Восстановить выбранное'}).click();
  await expect(page.getByText('Выберите разделы',{exact:true})).toBeVisible();
 });
+
+test('selective restore through interface preserves wishes and supports cancellation',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const bytes=await page.evaluate(async()=>{
+ await BeautyStorage.set(productKey,[{id:'old',name:'Средство из копии'}]);
+ const blob=await BeautyBackup.create('test-password-123',[productKey]);
+ await BeautyStorage.batch([[productKey,[{id:'new',name:'Новое средство'}]],[wishKey,[{id:'w',name:'Повторная покупка',productId:'new'}]]]);
+ return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupFile]').setInputFiles({name:'test.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).waitFor();
+ await page.locator('#screen label.setting').filter({hasText:'Косметичка'}).last().locator('input').check();
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ expect(await page.evaluate(()=>products.map(p=>p.id))).toEqual(['new']);
+ const dialogs=[];
+ const accept=async d=>{dialogs.push(d.message());await d.accept()};
+ page.on('dialog',accept);
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ page.off('dialog',accept);
+ expect(dialogs.some(x=>x.includes('скорректировать связанные данные'))).toBeTruthy();
+ expect(await page.evaluate(()=>products.map(p=>p.id))).toEqual(['old']);
+ expect(await page.evaluate(()=>wishes.map(w=>[w.id,w.productId]))).toEqual([['w',null]]);
+});

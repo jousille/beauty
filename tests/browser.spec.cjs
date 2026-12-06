@@ -556,3 +556,30 @@ test('procedure expense opens the exact completed visit',async({page})=>{
  await expect(page.locator('[name=price]')).toHaveValue('2000');
  await expect(page.locator('[name=notes]')).toHaveValue('Вторая запись');
 });
+
+test('cycle averages, leap day and expired forecast',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>saveCycles([{id:'a',start:'2024-02-27',end:'2024-03-02'},{id:'b',start:'2024-03-26',end:'2024-03-29'}]));
+ await expect(page.locator('.cycle-summary')).toContainText('28 дн.');
+ await expect(page.locator('.cycle-summary')).toContainText('4,5 дн.');
+ await expect(page.locator('.cycle-summary')).toContainText('Прогноз прошёл');
+ await page.locator('[name=month]').fill('2024-02');
+ await page.locator('[name=month]').dispatchEvent('change');
+ await expect(page.locator('[aria-label="2024-02-29 — отмечено"]')).toBeVisible();
+});
+test('quick cycle start and end persist after reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('.tile').filter({hasText:'Мой цикл'}).click();
+ page.on('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Отметить начало сегодня',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Отметить окончание сегодня',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Отметить окончание сегодня',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>cycles[0]?.end===localDay())).toBe(true);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('.tile').filter({hasText:'Мой цикл'}).click();
+ await expect(page.locator('.cycle-summary')).toContainText('1 дн.');
+ expect(await page.evaluate(()=>cycles.length)).toBe(1);
+});

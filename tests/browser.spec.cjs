@@ -630,3 +630,37 @@ test('hidden cycle preserves history and suppresses neutral reminders',async({pa
  await page.locator('.tile').filter({hasText:'Мой цикл'}).click();
  await expect(page.getByText('История (2)',{exact:true})).toBeVisible();
 });
+
+test('category management stays open and persists order visibility and reassignment',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-categories'));
+ await page.locator('[name=newCategory]').fill('Тестовая категория');
+ await page.getByRole('button',{name:'Добавить',exact:true}).click();
+ const row=page.locator('#screen .panel .panel').filter({has:page.getByText('Тестовая категория',{exact:true})});
+ await expect(row).toBeVisible();
+ const index=await page.evaluate(()=>categories.indexOf('Тестовая категория'));
+ await row.getByRole('button',{name:'↑',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>categories.indexOf('Тестовая категория'))).toBe(index-1);
+ await row.getByRole('button',{name:'Скрыть',exact:true}).click();
+ await expect(row.getByRole('button',{name:'Показать',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>categories.indexOf('Тестовая категория'))).toBe(index-1);
+ expect(await page.evaluate(()=>categoryOptions().includes('Тестовая категория'))).toBe(false);
+ await page.evaluate(()=>go('settings-categories'));
+ await row.getByRole('button',{name:'Показать',exact:true}).click();
+ await expect(row.getByRole('button',{name:'Скрыть',exact:true})).toBeVisible();
+ await page.evaluate(async()=>{
+ await saveProducts([{id:'p',name:'Крем',category:'Тестовая категория',status:'Использую'}]);
+ go('settings-categories');
+ });
+ await row.locator('[name=target]').selectOption('Другое');
+ page.once('dialog',d=>d.accept());
+ await row.getByRole('button',{name:'Удалить категорию',exact:true}).click();
+ await expect(row).toHaveCount(0);
+ expect(await page.evaluate(()=>products[0].category)).toBe('Другое');
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>({category:products[0].category,exists:allCategories().includes('Тестовая категория')}))).toEqual({category:'Другое',exists:false});
+});

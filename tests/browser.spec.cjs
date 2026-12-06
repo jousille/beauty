@@ -735,3 +735,24 @@ test('backup reminder respects interval and opens backup settings',async({page})
  await reminder.click();
  await expect(page.getByRole('heading',{name:'Хранилище и данные',exact:true})).toBeVisible();
 });
+
+test('backup interface rejects mismatched passwords and previews encrypted copy',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupPasswordRepeat]').fill('different-password');
+ await page.getByRole('button',{name:'Скачать выбранные разделы'}).click();
+ await expect(page.getByText('Пароли не совпадают',{exact:true})).toBeVisible();
+ const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await (await BeautyBackup.create('test-password-123',[productKey])).arrayBuffer())));
+ await page.locator('[name=backupFile]').setInputFiles({name:'test.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.locator('[name=backupPassword]').fill('incorrect-password');
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await expect(page.getByText('Неверный пароль или повреждённая копия.',{exact:true})).toBeVisible();
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await expect(page.getByText('Выберите разделы для восстановления. Остальные данные останутся без изменений.',{exact:true})).toBeVisible();
+ await expect(page.getByText(/Косметичка: 0 записей/)).toBeVisible();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByText('Выберите разделы',{exact:true})).toBeVisible();
+});

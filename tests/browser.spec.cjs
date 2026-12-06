@@ -583,3 +583,50 @@ test('quick cycle start and end persist after reload',async({page})=>{
  await expect(page.locator('.cycle-summary')).toContainText('1 дн.');
  expect(await page.evaluate(()=>cycles.length)).toBe(1);
 });
+
+test('cycle history edits recalculate averages and reject overlapping dates',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>saveCycles([{id:'a',start:'2024-01-01',end:'2024-01-05'},{id:'b',start:'2024-01-29',end:'2024-02-02'}]));
+ await page.getByText('История (2)',{exact:true}).click();
+ await page.locator('.cycle-history article').filter({hasText:'2024-01-29'}).getByRole('button',{name:'Редактировать'}).click();
+ await page.locator('[name=start]').fill('2024-01-31');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.locator('.cycle-summary')).toContainText('30 дн.');
+ await page.getByRole('button',{name:'+ Отметить',exact:true}).click();
+ await page.locator('[name=start]').fill('2024-01-03');
+ await page.locator('[name=end]').fill('2024-01-04');
+ const dialog=page.waitForEvent('dialog');
+ const click=page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ const d=await dialog;expect(d.message()).toContain('пересекается');await d.accept();await click;
+ expect(await page.evaluate(()=>cycles.length)).toBe(2);
+ await page.getByRole('button',{name:'Отмена',exact:true}).click();
+ await page.getByText('История (2)',{exact:true}).click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('.cycle-history article').filter({hasText:'2024-01-31'}).getByRole('button',{name:'Удалить'}).click();
+ await expect(page.getByText('История (1)',{exact:true})).toBeVisible();
+});
+test('hidden cycle preserves history and suppresses neutral reminders',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ const date=n=>new Date(Date.parse(localDay())+n*86400000).toISOString().slice(0,10);
+ await saveCycles([{id:'a',start:date(-56),end:date(-52)},{id:'b',start:date(-28),end:date(-24)}]);
+ notificationPrefs=[{id:'cycle',name:'Личный календарь',enabled:true,days:2}];
+ await BeautyStorage.set(notificationKey,notificationPrefs);go('home');
+ });
+ await expect(page.getByText('Личное напоминание',{exact:true})).toBeVisible();
+ await page.evaluate(()=>go('settings-modules'));
+ await page.locator('label.setting').filter({hasText:'Мой цикл'}).locator('input').uncheck();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await expect(page.locator('.tile').filter({hasText:'Мой цикл'})).toHaveCount(0);
+ await expect(page.getByText('Личное напоминание',{exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>cycles.length)).toBe(2);
+ await page.evaluate(()=>go('settings-modules'));
+ await page.locator('label.setting').filter({hasText:'Мой цикл'}).locator('input').check();
+ await page.evaluate(()=>go('home'));
+ await expect(page.getByText('Личное напоминание',{exact:true})).toBeVisible();
+ await page.locator('.tile').filter({hasText:'Мой цикл'}).click();
+ await expect(page.getByText('История (2)',{exact:true})).toBeVisible();
+});

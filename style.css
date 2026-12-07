@@ -192,3 +192,10 @@ nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,en
 .trip-detail-actions{display:grid;gap:8px;margin-top:16px}
 .panel .trip-detail-actions button{margin:0;min-height:44px;text-align:center;width:100%}
 .trip-detail-actions .action-delete{color:var(--accent)}
+
+.product-link{display:block;color:var(--accent);font-size:12px;line-height:1.4;overflow-wrap:anywhere;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+/* Keep the scrolling viewport below the iOS status bar. */
+html{height:100%;overflow:hidden}
+body{position:fixed;top:max(env(safe-area-inset-top,0px),0px);bottom:0;left:0;right:0;width:100%;max-width:760px;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding-top:16px;-webkit-overflow-scrolling:touch}
+body::before{display:none}
+@media print{html,body{position:static!important;height:auto!important;overflow:visible!important}}

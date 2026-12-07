@@ -249,3 +249,15 @@ body::before{display:none}
 .wish-strip .wish-cart{background:transparent;border:0;color:var(--muted)}
 .wish-strip .wish-cart[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 .wish-catalog.grid,.cosmetic-catalog.grid{align-items:stretch}
+
+/* Consistent compact card actions */
+.cosmetic-actions .beauty-icon,.wish-strip .beauty-icon{width:20px;height:20px;display:inline-flex;flex-shrink:0}
+.cosmetic-actions .product-link,.cosmetic-actions .card-buy,.wish-strip .product-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--accent);text-decoration:none;background:transparent;border:0}
+.cosmetic-catalog.grid .cosmetic-actions .card-buy span:not(.beauty-icon),.cosmetic-catalog.grid .cosmetic-actions .product-link span:not(.beauty-icon){display:none}
+.cosmetic-catalog.grid .cosmetic-actions .product-link,.cosmetic-catalog.grid .cosmetic-actions .card-buy,.wish-strip .product-link,.wish-strip .wish-cart{min-width:40px;min-height:44px;margin:0}
+.favorite-card .favorite-open{display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1;text-align:left}
+.favorite-card .favorite-picture{width:100%;aspect-ratio:1}
+.favorite-card .cosmetic-status{display:block;width:max-content;max-width:100%;margin:0}
+.favorite-card .favorite-actions{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.favorite-grid{align-items:stretch}
+.favorite-card{display:flex;flex-direction:column}

@@ -1250,3 +1250,22 @@ test('form back confirms unsaved edits and returns to parent',async({page})=>{
 test('saved product links use safe external targets',async({page})=>{await page.goto('http://127.0.0.1:8080');await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую',link:'https://example.com/product'},{id:'bad',name:'Другой',status:'Использую',link:'javascript:alert(1)'}]);go('cosmetics')});const link=page.locator('.product-link');await expect(link).toHaveCount(1);await expect(link).toHaveAttribute('href','https://example.com/product');await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer')});
 
 test('category drag persists reordered categories',async({page})=>{await page.goto('http://127.0.0.1:8080');await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();await page.evaluate(()=>go('settings-categories'));const rows=page.locator('.category-row');const first=await rows.nth(0).locator('strong').textContent();const grip=await rows.nth(0).locator('.category-grip').boundingBox();const target=await rows.nth(1).boundingBox();await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.mouse.move(target.x+20,target.y+target.height/2,{steps:8});await page.mouse.up();await expect(rows.nth(1).locator('strong')).toHaveText(first);await page.reload();await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();expect(await page.evaluate(()=>allCategories()[1])).toBe(first)});
+
+test('card actions stay aligned across mobile widths and menus do not resize cards',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProducts([{id:'a',name:'Тени',status:'Использую',rating:'5',link:'https://example.com',created:2},{id:'b',name:'Крем',status:'В запасе',created:1}]);go('cosmetics')});
+ await page.getByRole('button',{name:'Каталог',exact:true}).click();
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  const cards=page.locator('.cosmetic-card');
+  const before=await cards.first().boundingBox();
+  await cards.first().locator('.product-menu summary').click();
+  const after=await cards.first().boundingBox();
+  expect(Math.abs(after.height-before.height)).toBeLessThan(2);
+  await cards.nth(1).locator('.product-menu summary').click();
+  await expect(page.locator('.product-menu[open]')).toHaveCount(1);
+  await page.getByRole('heading',{name:'Косметичка',exact:true}).click();
+  expect(await page.evaluate(()=>document.body.scrollWidth<=document.body.clientWidth+1)).toBeTruthy();
+ }
+});

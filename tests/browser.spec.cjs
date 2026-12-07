@@ -603,7 +603,7 @@ test('cycle history edits recalculate averages and reject overlapping dates',asy
  await page.getByRole('button',{name:'Отмена',exact:true}).click();
  await page.getByText('История (2)',{exact:true}).click();
  page.once('dialog',d=>d.accept());
- await page.locator('.cycle-history article').filter({hasText:'2024-01-31'}).getByRole('button',{name:'Удалить'}).click();
+ await page.locator('.cycle-history article').filter({hasText:'31-01-2024'}).getByRole('button',{name:'Удалить'}).click();
  await expect(page.getByText('История (1)',{exact:true})).toBeVisible();
 });
 test('hidden cycle preserves history and suppresses neutral reminders',async({page})=>{

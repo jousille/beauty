@@ -85,3 +85,21 @@ body[data-page=calendar] #screen>h2{margin:4px 0 8px}
 .panel .trip-item .trip-product{background:transparent;border:0;flex:1;margin:0;padding:8px 4px;overflow-wrap:anywhere}
 .trip-item.trip-included{background:var(--soft);border-radius:10px;padding-inline:8px}
 .trip-item input{flex-shrink:0}
+
+/* Second mobile design review: action hierarchy */
+button.action-secondary,.panel button.action-secondary{background:#FBE5EB;color:#BC243D;border:1px solid #E8C1CD;font-weight:600;min-height:44px}
+button.action-outline,.panel button.action-outline{background:#fff;color:var(--text);border:1px solid #D6B9C3;min-height:44px}
+.procedure-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.procedure-actions button{width:100%;min-width:0;margin:0;min-height:44px;padding:10px 4px;text-align:center;font-size:clamp(12px,3.4vw,15px)}
+.procedure-actions button.action-edit{grid-column:1/-1;background:transparent;border:0;color:var(--accent);font-weight:600}
+.favorite-card .favorite-open{border:1px solid #EAD5DC;border-radius:12px;background:#FFF4F6;overflow:hidden;padding:0 0 10px;gap:5px}
+.favorite-card .favorite-open>small,.favorite-card .favorite-open>strong{padding-inline:10px;max-width:100%;overflow-wrap:anywhere}
+.favorite-card .favorite-picture{border-radius:0}
+.favorite-actions{gap:6px;align-items:stretch}
+.favorite-actions button{height:44px;min-height:44px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center}
+.favorite-actions button:first-child{background:#FBE5EB;color:#BC243D;border:1px solid #E8C1CD;min-width:0;line-height:1.15}
+.favorite-actions button:last-child{flex:0 0 44px;width:44px;padding:0;background:white}
+.favorite-actions button:last-child svg{fill:#BC243D;stroke:#BC243D}
+.share-wishes,button.action-secondary{margin-bottom:8px}
+.expense-month-row{gap:12px;align-items:baseline}
+.expense-month-row strong{text-align:right;white-space:nowrap}

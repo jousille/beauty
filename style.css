@@ -78,3 +78,10 @@ body[data-page=calendar] #screen>h2{margin:4px 0 8px}
 .upcoming-date strong{font-size:23px}
 .upcoming-date small{font-size:10px}
 .upcoming-visit{padding:10px;gap:10px}
+
+.trip-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trip-heading .trip-rename{background:var(--blush);color:var(--accent);font-size:12px;padding:8px 12px;margin:0}
+.trip-item{padding:5px 0;border-bottom:1px solid var(--line)}
+.panel .trip-item .trip-product{background:transparent;border:0;flex:1;margin:0;padding:8px 4px;overflow-wrap:anywhere}
+.trip-item.trip-included{background:var(--soft);border-radius:10px;padding-inline:8px}
+.trip-item input{flex-shrink:0}

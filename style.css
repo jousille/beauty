@@ -225,3 +225,27 @@ body::before{display:none}
 .product-menu{position:relative;margin-left:auto}.product-menu summary{list-style:none;cursor:pointer;min-width:36px;min-height:36px;display:grid;place-items:center;font-size:24px;color:var(--muted)}.product-menu summary::-webkit-details-marker{display:none}.product-menu[open]{display:flex;flex-direction:column;align-items:flex-end}.product-menu button{white-space:nowrap}.panel .trip-heading .trip-rename{width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;font-size:23px;background:transparent;border:0}
 
 .category-grip{display:grid;place-items:center;min-width:32px;min-height:44px;color:var(--muted);font-size:23px;touch-action:none;cursor:grab;user-select:none}.category-dragging{opacity:.55}.category-drop{box-shadow:inset 0 2px var(--accent)}
+
+/* Sixth visual review: shared card hierarchy */
+.cosmetic-card{position:relative;overflow:visible}
+.cosmetic-info{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.cosmetic-info .rating-display,.cosmetic-info .cosmetic-status{display:block;width:max-content;max-width:100%;margin:0}
+.cosmetic-info .cosmetic-shade,.cosmetic-info .cosmetic-expiry{margin:0}
+.cosmetic-catalog.grid .cosmetic-card,.wish-catalog.grid .cosmetic-card{display:flex;flex-direction:column;min-width:0;height:100%}
+.cosmetic-catalog.grid .cosmetic-image,.wish-catalog.grid .cosmetic-image{width:100%;aspect-ratio:1;overflow:hidden;border-radius:14px 14px 0 0}
+.cosmetic-catalog.grid .cosmetic-info,.wish-catalog.grid .cosmetic-info{flex:1;padding:12px}
+.cosmetic-catalog.grid .cosmetic-actions,.wish-strip{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:nowrap;border-top:1px solid var(--line);padding:6px 0;margin-top:auto}
+.cosmetic-catalog.grid .cosmetic-actions{margin:0 10px 8px}
+.cosmetic-catalog.grid .cosmetic-favorite{position:absolute;top:8px;right:8px;background:white;border-radius:50%;width:40px;height:40px;padding:0;display:grid;place-items:center}
+.cosmetic-catalog .cosmetic-actions .product-link,.wish-strip .product-link{white-space:nowrap;overflow-wrap:normal;padding:6px 0}
+.cosmetic-catalog.grid .cosmetic-actions button:not(.cosmetic-favorite),.wish-strip button{font-size:12px;min-height:40px;padding:4px}
+.cosmetic-card .product-menu[open]{display:block}
+.cosmetic-card .product-menu[open]>button{position:absolute;right:0;top:100%;z-index:12;display:block;width:150px;margin:0;background:white;border:1px solid var(--line);border-radius:0;text-align:left;padding:10px;font-size:13px;min-height:42px;box-shadow:0 4px 12px #331e2514}
+.cosmetic-card .product-menu[open]>button:nth-of-type(2){transform:translateY(100%)}
+.cosmetic-card .product-menu[open]>button:nth-of-type(3){transform:translateY(200%)}
+.cosmetic-card .product-menu[open]>button:last-child{border-radius:0 0 8px 8px;color:var(--accent)}
+.wish-card .wish-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 10px 10px;margin-top:auto}
+.wish-card .wish-actions>.primary{width:100%;margin:0;min-height:42px}
+.wish-strip .wish-cart{background:transparent;border:0;color:var(--muted)}
+.wish-strip .wish-cart[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.wish-catalog.grid,.cosmetic-catalog.grid{align-items:stretch}

@@ -1190,7 +1190,8 @@ test('home shows three upcoming visits ordered by date and time',async({page})=>
  await page.evaluate(async()=>{await saveProcedures([{id:'home-p',name:'Маникюр',type:'Салон',history:[],appointments:[{id:'a',date:'2099-01-03',time:'10:00'},{id:'b',date:'2099-01-01',time:'13:00'},{id:'c',date:'2099-01-01',time:'09:00'},{id:'d',date:'2099-01-04',time:'10:00'}]}]);go('home')});
  await expect(page.locator('.upcoming-visit')).toHaveCount(3);
  await expect(page.locator('.upcoming-visit').first()).toContainText('09:00');
- await expect(page.locator('.upcoming-visit').first()).toContainText('01-01-2099');
+ await expect(page.locator('.upcoming-visit').first().locator('.upcoming-date strong')).toHaveText('01');
+ await expect(page.locator('.upcoming-visit').first().locator('.upcoming-date small')).toHaveText('января');
  await page.locator('.upcoming-visit').first().click();
  await expect(page.locator('[name=date]')).toHaveValue('2099-01-01');
  await expect(page.locator('[name=time]')).toHaveValue('09:00');

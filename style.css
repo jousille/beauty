@@ -121,3 +121,19 @@ button.action-outline,.panel button.action-outline{background:#fff;color:var(--t
 .pdf-actions{display:grid;gap:8px}
 .library-edit-actions{border-top:1px solid var(--line);padding-top:12px}
 .library-edit-actions button.action-delete{background:transparent;color:var(--accent);border:0}
+
+/* Mobile safe areas and compact controls */
+:root{--text:var(--ink)}
+body{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30;pointer-events:none}
+nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+#screen{min-width:0}
+.catalog-filters{margin:8px 0;border:1px solid var(--line);border-radius:12px;background:white;padding:0 12px}
+.catalog-filters summary{min-height:44px;line-height:24px;padding:10px 0;cursor:pointer;color:var(--ink)}
+.catalog-filters[open] summary{margin-bottom:8px;border-bottom:1px solid var(--line)}
+.catalog-filters .action-outline{width:100%;text-align:center;margin-bottom:12px}
+.catalog-toolbar>.action-secondary{width:100%;text-align:center}
+.section-back,.settings-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px}
+.catalog-heading>h2{min-width:0;overflow-wrap:anywhere}
+.catalog-heading>button{flex-shrink:0}
+@media(max-width:350px){body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.panel{padding:12px}.share-actions{gap:4px}.share-actions button:not(.primary){font-size:11px}}

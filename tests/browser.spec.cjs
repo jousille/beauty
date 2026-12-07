@@ -651,24 +651,30 @@ test('category management stays open and persists order visibility and reassignm
  await page.evaluate(()=>go('settings-categories'));
  await page.locator('[name=newCategory]').fill('Тестовая категория');
  await page.locator('#screen').getByRole('button',{name:'Добавить',exact:true}).click();
- const row=page.locator('#screen .panel .panel').filter({has:page.getByText('Тестовая категория',{exact:true})});
+ const row=page.locator('#screen .category-row').filter({has:page.getByText('Тестовая категория',{exact:true})});
  await expect(row).toBeVisible();
  const index=await page.evaluate(()=>categories.indexOf('Тестовая категория'));
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.getByRole('button',{name:'↑',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>categories.indexOf('Тестовая категория'))).toBe(index-1);
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.getByRole('button',{name:'Скрыть',exact:true}).click();
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await expect(row.getByRole('button',{name:'Показать',exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  expect(await page.evaluate(()=>categories.indexOf('Тестовая категория'))).toBe(index-1);
  expect(await page.evaluate(()=>categoryOptions().includes('Тестовая категория'))).toBe(false);
  await page.evaluate(()=>go('settings-categories'));
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.getByRole('button',{name:'Показать',exact:true}).click();
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await expect(row.getByRole('button',{name:'Скрыть',exact:true})).toBeVisible();
  await page.evaluate(async()=>{
  await saveProducts([{id:'p',name:'Крем',category:'Тестовая категория',status:'Использую'}]);
  go('settings-categories');
  });
+ if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.locator('[name=target]').selectOption('Другое');
  page.once('dialog',d=>d.accept());
  await row.getByRole('button',{name:'Удалить категорию',exact:true}).click();
@@ -1240,3 +1246,5 @@ test('form back confirms unsaved edits and returns to parent',async({page})=>{
 });
 
 test('saved product links use safe external targets',async({page})=>{await page.goto('http://127.0.0.1:8080');await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую',link:'https://example.com/product'},{id:'bad',name:'Другой',status:'Использую',link:'javascript:alert(1)'}]);go('cosmetics')});const link=page.locator('.product-link');await expect(link).toHaveCount(1);await expect(link).toHaveAttribute('href','https://example.com/product');await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer')});
+
+test('category drag persists reordered categories',async({page})=>{await page.goto('http://127.0.0.1:8080');await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();await page.evaluate(()=>go('settings-categories'));const rows=page.locator('.category-row');const first=await rows.nth(0).locator('strong').textContent();const grip=await rows.nth(0).locator('.category-grip').boundingBox();const target=await rows.nth(1).boundingBox();await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.mouse.move(target.x+20,target.y+target.height/2,{steps:8});await page.mouse.up();await expect(rows.nth(1).locator('strong')).toHaveText(first);await page.reload();await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();expect(await page.evaluate(()=>allCategories()[1])).toBe(first)});

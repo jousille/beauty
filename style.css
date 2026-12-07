@@ -162,3 +162,9 @@ nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,en
 .appointment-actions button,.history-actions button{margin:0;min-height:44px;padding:8px 6px;text-align:center;min-width:0;font-size:13px}
 .appointment-actions .primary{grid-column:1/-1}
 .appointment-actions .action-delete,.history-actions .action-delete{background:transparent;color:var(--accent);border:1px solid var(--line)}
+
+.product-crop[hidden]{display:none!important}
+.product-crop{display:grid;gap:10px;margin:12px 0;min-width:0}
+.product-crop canvas{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:auto;border-radius:12px;border:1px solid var(--line)}
+.product-crop input[type=range]{width:100%;min-height:32px;accent-color:#BC243D;padding:0;border:0}
+.product-crop button{min-height:44px;background:#FBE5EB;color:#BC243D}

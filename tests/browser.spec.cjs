@@ -323,25 +323,28 @@ test('wishlist item keeps its photo and priority through editing and archiving',
  await page.locator('[name=priority]').selectOption('Высокий');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
  await page.locator('[name=photo]').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:png});
+ await page.getByRole('button',{name:'Готово',exact:true}).click();
  await save.click();
  await expect(card.getByText('Высокий приоритет',{exact:true})).toBeVisible();
 
  await page.reload();
  await wishlistTile.click();
  const photo=card.getByRole('img',{name:'Вишнёвая помада'});
- await expect(photo).toHaveJSProperty('naturalWidth',1);
+ await expect(photo).toHaveJSProperty('naturalWidth',800);
  await expect(card.getByText('Высокий приоритет',{exact:true})).toBeVisible();
  await card.getByRole('button',{name:'Вишнёвая помада',exact:true}).click();
  await expect(page.locator('[name=priority]')).toHaveValue('Высокий');
  await page.locator('[name=priority]').selectOption('Низкий');
  await save.click();
  await expect(card.getByText('Высокий приоритет',{exact:true})).toHaveCount(0);
- await expect(photo).toHaveJSProperty('naturalWidth',1);
+ await expect(photo).toHaveJSProperty('naturalWidth',800);
 
+ await card.locator('.product-menu summary').click();
  await card.getByRole('button',{name:'В архив',exact:true}).click();
  await expect(card).toHaveCount(0);
  await page.getByRole('button',{name:'Архив',exact:true}).click();
  await expect(photo).toBeVisible();
+ await card.locator('.product-menu summary').click();
  await card.getByRole('button',{name:'Вернуть',exact:true}).click();
  await expect(card).toHaveCount(0);
  await page.getByRole('button',{name:'Все желания',exact:true}).click();
@@ -351,12 +354,14 @@ test('wishlist item keeps its photo and priority through editing and archiving',
  await save.click();
  await expect(card).toHaveCount(1);
  await expect(photo).toHaveCount(0);
+ await card.locator('.product-menu summary').click();
  await card.getByRole('button',{name:'В архив',exact:true}).click();
  await expect(card).toHaveCount(0);
  await page.getByRole('button',{name:'Архив',exact:true}).click();
  await expect(card).toHaveCount(1);
  await expect(photo).toHaveCount(0);
  page.once('dialog',dialog=>dialog.accept());
+ await card.locator('.product-menu summary').click();
  await card.getByRole('button',{name:'Удалить',exact:true}).click();
  await expect(card).toHaveCount(0);
 });

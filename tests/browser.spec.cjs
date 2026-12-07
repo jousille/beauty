@@ -659,6 +659,7 @@ test('category management stays open and persists order visibility and reassignm
  await expect.poll(()=>page.evaluate(()=>categories.indexOf('Тестовая категория'))).toBe(index-1);
  if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.getByRole('button',{name:'Скрыть',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>categoryOptions().includes('Тестовая категория'))).toBe(false);
  if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await expect(row.getByRole('button',{name:'Показать',exact:true})).toBeVisible();
  await page.reload();
@@ -668,6 +669,7 @@ test('category management stays open and persists order visibility and reassignm
  await page.evaluate(()=>go('settings-categories'));
  if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await row.getByRole('button',{name:'Показать',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>categoryOptions().includes('Тестовая категория'))).toBe(true);
  if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
  await expect(row.getByRole('button',{name:'Скрыть',exact:true})).toBeVisible();
  await page.evaluate(async()=>{

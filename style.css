@@ -168,3 +168,17 @@ nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,en
 .product-crop canvas{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:auto;border-radius:12px;border:1px solid var(--line)}
 .product-crop input[type=range]{width:100%;min-height:32px;accent-color:#BC243D;padding:0;border:0}
 .product-crop button{min-height:44px;background:#FBE5EB;color:#BC243D}
+
+.product-crop canvas{touch-action:none;cursor:grab;user-select:none}
+.product-crop canvas:active{cursor:grabbing}
+.crop-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.panel .crop-actions button{margin:0;width:100%;height:48px;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center}
+.panel .crop-actions .primary{background:var(--accent);color:white}
+.general-calendar-grid .calendar-day{aspect-ratio:1;min-height:0;height:auto;width:100%;margin:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;gap:3px}
+.general-calendar-grid .calendar-dots{min-height:8px;height:8px}
+.calendar-month-bar input[type=month]{text-align:center;line-height:normal;padding-block:0}
+.calendar-month-bar input[type=month]::-webkit-date-and-time-value{text-align:center;min-height:0;line-height:42px}
+.cosmetic-catalog.list .cosmetic-card{grid-template-columns:72px minmax(0,1fr) minmax(76px,auto);align-items:start;gap:8px}
+.cosmetic-catalog.list .cosmetic-actions{grid-column:3;grid-row:1;flex-direction:column;align-items:center;justify-content:center;align-self:center;margin:0}
+.cosmetic-catalog.list .cosmetic-actions button{font-size:12px;max-width:96px;white-space:normal}
+.cycle-legend-dot.predicted{border:1px dotted #805B68}

@@ -252,7 +252,7 @@ test('travel list rename and packed state survive reload',async({page})=>{
  await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую'}]);go('travel')});
  await page.locator('[name=name]').fill('Отпуск');
  await page.getByRole('button',{name:'Создать список'}).click();
- await page.getByRole('button',{name:'＋ Крем',exact:true}).click();
+ await page.getByRole('button',{name:'Добавить: Крем',exact:true}).click();
  await page.getByRole('checkbox',{name:'Упаковано: Крем'}).check();
  await expect.poll(()=>page.evaluate(()=>trips[0].items[0].checked)).toBe(true);
  page.once('dialog',d=>d.accept('Море'));
@@ -263,6 +263,9 @@ test('travel list rename and packed state survive reload',async({page})=>{
  await page.evaluate(()=>go('travel'));
  await expect(page.getByText('Море',{exact:true})).toBeVisible();
  await expect(page.getByRole('checkbox',{name:'Упаковано: Крем'})).toBeChecked();
+ await page.getByRole('button',{name:'Удалить: Крем',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>trips[0].items.length)).toBe(0);
+ await expect(page.getByRole('button',{name:'Добавить: Крем',exact:true})).toBeVisible();
 });
 test('cosmetics sorted by expiry with undated products last',async({page})=>{
  await page.goto('http://127.0.0.1:8080');
@@ -552,7 +555,7 @@ test('procedure expense opens the exact completed visit',async({page})=>{
  go('expenses');
  });
  await page.getByRole('button',{name:'Всё время',exact:true}).click();
- await page.locator('.expense-entry').filter({hasText:'01-02-2025'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
+ await page.locator('.expense-entry').filter({hasText:'01.02.2025'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
  await expect(page.locator('[name=price]')).toHaveValue('2000');
  await expect(page.locator('[name=notes]')).toHaveValue('Вторая запись');
 });
@@ -589,7 +592,7 @@ test('cycle history edits recalculate averages and reject overlapping dates',asy
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(()=>saveCycles([{id:'a',start:'2024-01-01',end:'2024-01-05'},{id:'b',start:'2024-01-29',end:'2024-02-02'}]));
  await page.getByText('История (2)',{exact:true}).click();
- await page.locator('.cycle-history article').filter({hasText:'29-01-2024'}).getByRole('button',{name:'Редактировать'}).click();
+ await page.locator('.cycle-history article').filter({hasText:'29.01.2024'}).getByRole('button',{name:'Редактировать'}).click();
  await page.locator('[name=start]').fill('2024-01-31');
  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
  await expect(page.locator('.cycle-summary')).toContainText('30 дн.');
@@ -603,7 +606,7 @@ test('cycle history edits recalculate averages and reject overlapping dates',asy
  await page.getByRole('button',{name:'Отмена',exact:true}).click();
  await page.getByText('История (2)',{exact:true}).click();
  page.once('dialog',d=>d.accept());
- await page.locator('.cycle-history article').filter({hasText:'31-01-2024'}).getByRole('button',{name:'Удалить'}).click();
+ await page.locator('.cycle-history article').filter({hasText:'31.01.2024'}).getByRole('button',{name:'Удалить'}).click();
  await expect(page.getByText('История (1)',{exact:true})).toBeVisible();
 });
 test('hidden cycle preserves history and suppresses neutral reminders',async({page})=>{

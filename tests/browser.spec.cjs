@@ -1159,3 +1159,27 @@ test('third purchase after archived wish preserves cumulative expenses',async({p
  expect(result.expenses).toHaveLength(3);
  expect(result.expenses.reduce((s,x)=>s+x.price,0)).toBe(3700);
 });
+
+test('correcting latest repurchase price preserves earlier expenses after reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{
+ await saveProducts([{id:'p50',name:'Крем',category:'Уход за лицом',purchase:'2026-11-01',price:1500,expiry:'2027-06-01',status:'В запасе',purchases:[{id:'first50',date:'2026-10-01',price:1000,expiry:'2027-01-01'},{id:'last50',date:'2026-11-01',price:1500,expiry:'2027-06-01'}]}]);
+ go('cosmetics');editProduct(products[0]);
+ });
+ await expect(page.getByRole('heading',{name:'Редактировать средство'})).toBeVisible();
+ await page.locator('[name=price]').fill('1300');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].price)).toBe(1300);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(()=>({products,expenses:expenseRows()}));
+ expect(result.products).toHaveLength(1);
+ expect(result.products[0].price).toBe(1300);
+ expect(result.products[0].purchases).toEqual([{id:'first50',date:'2026-10-01',price:1000,expiry:'2027-01-01'},{id:'last50',date:'2026-11-01',price:1300,expiry:'2027-06-01'}]);
+ expect(result.expenses).toHaveLength(2);
+ expect(result.expenses.reduce((s,x)=>s+x.price,0)).toBe(2300);
+ await page.evaluate(()=>go('expenses'));
+ await page.getByRole('button',{name:'Всё время',exact:true}).click();
+ await expect(page.locator('.expense-hero')).toContainText('2 записей');
+});

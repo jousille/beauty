@@ -137,3 +137,18 @@ nav{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,en
 .catalog-heading>h2{min-width:0;overflow-wrap:anywhere}
 .catalog-heading>button{flex-shrink:0}
 @media(max-width:350px){body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.panel{padding:12px}.share-actions{gap:4px}.share-actions button:not(.primary){font-size:11px}}
+
+/* Third mobile review */
+.cycle-legend{flex-wrap:wrap;align-items:center}
+.cycle-legend>span{display:inline-flex;align-items:center;gap:6px}
+.cycle-legend-dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.cycle-legend-dot.marked{background:#805B68}
+.cycle-legend-dot.predicted{border:1.5px dashed #805B68}
+.cosmetic-catalog.list .cosmetic-actions{justify-content:flex-end}
+.procedure-actions>button{height:48px;min-height:48px;margin:0!important;font-weight:600;align-self:stretch}
+.procedure-actions>button.action-edit{height:44px;min-height:44px}
+.general-calendar-grid{gap:4px}
+.calendar-month-bar{align-items:center}
+.calendar-month-bar .field{gap:0;margin:0}
+.calendar-month-bar .field input,.calendar-month-bar .month-arrow{height:44px;min-height:44px;margin:0}
+.calendar-month-bar .month-arrow{display:flex;align-items:center;justify-content:center}

@@ -199,3 +199,23 @@ html{height:100%;overflow:hidden}
 body{position:fixed;top:max(env(safe-area-inset-top,0px),0px);bottom:0;left:0;right:0;width:100%;max-width:760px;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding-top:16px;-webkit-overflow-scrolling:touch}
 body::before{display:none}
 @media print{html,body{position:static!important;height:auto!important;overflow:visible!important}}
+
+/* Fifth visual review */
+.cosmetic-catalog.list .cosmetic-card{position:relative;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:12px}
+.cosmetic-catalog.list .cosmetic-info{grid-column:2;grid-row:1;padding-right:30px;min-width:0}
+.cosmetic-catalog.list .cosmetic-actions{grid-column:1/-1;grid-row:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.cosmetic-catalog.list .cosmetic-actions .cosmetic-favorite{position:absolute;top:8px;right:8px;font-size:23px;background:transparent;min-width:36px}
+.cosmetic-catalog.list .cosmetic-actions .product-link{font-size:12px;flex:1}
+.cosmetic-catalog.list .cosmetic-actions button{max-width:none;min-height:36px;padding:6px 8px}
+.product-section .product-link{margin:0 0 18px;padding:4px 0}
+.rating-stars{display:flex;gap:4px;margin:8px 0}
+.panel .rating-stars button{font-size:28px;color:var(--accent);background:transparent;border:0;margin:0;padding:4px;min-width:40px;min-height:44px}
+.rating-display{color:var(--accent);font-size:14px;letter-spacing:1px}
+.product-delete{color:var(--accent)}
+.trip-detail .trip-item{grid-template-columns:24px 40px minmax(0,1fr) 36px}
+.trip-thumb{width:40px;height:40px;display:grid;place-items:center;overflow:hidden;border-radius:6px;background:var(--bg)}
+.trip-thumb img{width:100%;height:100%;object-fit:cover}
+.panel .trip-item .trip-trash{background:transparent;border:0;color:var(--muted);padding:4px;min-width:36px;min-height:40px}
+.trip-detail-actions{grid-template-columns:1fr 1fr}
+.trip-detail-actions .primary{grid-column:1/-1}
+.panel .trip-detail-actions button:not(.primary){background:transparent;border:0;font-size:12px;min-height:36px;padding:4px}

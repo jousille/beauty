@@ -41,3 +41,23 @@ nav button[aria-current=page]:not(.primary) .beauty-icon{color:var(--accent)}
 
 .quick-action.reminder-overdue { border-color: #BC243D; }
 .quick-action .reminder-overdue-label { color: #BC243D; font-weight: 600; }
+
+/* Mobile visual audit */
+.field,.panel,form{min-width:0}
+.field input:not([type=checkbox]),.field select,.field textarea{box-sizing:border-box;max-width:100%;min-inline-size:0;inline-size:100%;display:block}
+.field input:is([type=date],[type=time],[type=month]){-webkit-appearance:none;appearance:none;text-align:left;padding-inline:10px}
+.field input::-webkit-date-and-time-value{text-align:left;min-width:0}
+.field select{padding-right:28px}
+.tiles+button{margin-top:20px;background:var(--blush);color:var(--accent);font-weight:600}
+.catalog-tabs button,.view-switch button,button.tab-option,.panel button.tab-option{background:var(--soft);color:var(--muted);border:0;border-radius:18px;margin:0}
+.catalog-tabs button[aria-pressed=true],.view-switch button[aria-pressed=true],button.selected-tab,.panel button.selected-tab{background:var(--accent);color:white;border:0;border-radius:18px;margin:0}
+nav button:not(.primary),nav button[aria-current=page]:not(.primary){border:0;border-radius:12px}
+nav button[aria-current=page]:not(.primary) .beauty-icon{background:var(--blush);width:42px;height:30px;border-radius:10px}
+.panel button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.panel button:not(.primary):not(.tab-option):not(.selected-tab):not(.calendar-day):not(.favorite-open){border-color:#d9b7c2}
+.favorite-card .favorite-open{background:white;border:0;padding:0;margin:0}
+.calendar-date-label{font-weight:700;color:var(--accent);font-size:14px}
+.calendar-event-time{font-size:17px!important;color:var(--accent);font-weight:700}
+.calendar-add{margin:8px 0 14px;width:100%;text-align:center}
+.section-back{background:transparent;color:var(--accent);padding:8px 0;min-height:44px;font-weight:600}
+.general-calendar-grid .calendar-today{box-shadow:inset 0 0 0 1px var(--accent)}

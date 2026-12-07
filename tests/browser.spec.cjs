@@ -552,7 +552,7 @@ test('procedure expense opens the exact completed visit',async({page})=>{
  go('expenses');
  });
  await page.getByRole('button',{name:'Всё время',exact:true}).click();
- await page.locator('.expense-entry').filter({hasText:'2025-02-01'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
+ await page.locator('.expense-entry').filter({hasText:'01-02-2025'}).getByRole('button',{name:'Открыть источник',exact:true}).click();
  await expect(page.locator('[name=price]')).toHaveValue('2000');
  await expect(page.locator('[name=notes]')).toHaveValue('Вторая запись');
 });
@@ -589,7 +589,7 @@ test('cycle history edits recalculate averages and reject overlapping dates',asy
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(()=>saveCycles([{id:'a',start:'2024-01-01',end:'2024-01-05'},{id:'b',start:'2024-01-29',end:'2024-02-02'}]));
  await page.getByText('История (2)',{exact:true}).click();
- await page.locator('.cycle-history article').filter({hasText:'2024-01-29'}).getByRole('button',{name:'Редактировать'}).click();
+ await page.locator('.cycle-history article').filter({hasText:'29-01-2024'}).getByRole('button',{name:'Редактировать'}).click();
  await page.locator('[name=start]').fill('2024-01-31');
  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
  await expect(page.locator('.cycle-summary')).toContainText('30 дн.');
@@ -1182,4 +1182,44 @@ test('correcting latest repurchase price preserves earlier expenses after reload
  await page.evaluate(()=>go('expenses'));
  await page.getByRole('button',{name:'Всё время',exact:true}).click();
  await expect(page.locator('.expense-hero')).toContainText('2 записей');
+});
+
+test('home shows three upcoming visits ordered by date and time',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProcedures([{id:'home-p',name:'Маникюр',type:'Салон',history:[],appointments:[{id:'a',date:'2099-01-03',time:'10:00'},{id:'b',date:'2099-01-01',time:'13:00'},{id:'c',date:'2099-01-01',time:'09:00'},{id:'d',date:'2099-01-04',time:'10:00'}]}]);go('home')});
+ await expect(page.locator('.upcoming-visit')).toHaveCount(3);
+ await expect(page.locator('.upcoming-visit').first()).toContainText('09:00');
+ await expect(page.locator('.upcoming-visit').first()).toContainText('01-01-2099');
+ await page.locator('.upcoming-visit').first().click();
+ await expect(page.locator('[name=date]')).toHaveValue('2099-01-01');
+ await expect(page.locator('[name=time]')).toHaveValue('09:00');
+});
+test('calendar selected date prefills planned visit',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{await saveProcedures([{id:'cal-p',name:'Маникюр',type:'Салон',history:[],appointments:[]}]);go('calendar')});
+ await page.locator('[name=month]').fill('2099-01');
+ await page.getByRole('button',{name:'2099-01-15',exact:true}).click();
+ await page.getByRole('button',{name:'+ Записаться к мастеру',exact:true}).click();
+ await page.getByRole('button',{name:'Маникюр · Салон',exact:true}).click();
+ await expect(page.locator('[name=date]')).toHaveValue('2099-01-15');
+ await page.locator('[name=time]').fill('13:30');
+ await page.getByRole('button',{name:'Запланировать',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>procedureList[0].appointments[0]?.date)).toBe('2099-01-15');
+ expect(await page.evaluate(()=>expenseRows().length)).toBe(0);
+});
+test('form back confirms unsaved edits and returns to parent',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.locator('.tile').filter({hasText:'Косметичка'}).click();
+ await page.getByRole('button',{name:'+ Добавить',exact:true}).click();
+ await page.locator('[name=name]').fill('Несохранённое средство');
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'← Назад',exact:true}).click();
+ await expect(page.locator('[name=name]')).toHaveValue('Несохранённое средство');
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'← Назад',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Косметичка',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>products.length)).toBe(0);
 });

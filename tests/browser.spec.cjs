@@ -252,10 +252,13 @@ test('minimal cosmetic entry and photo replacement and removal',async({page})=>{
 test('travel list rename and packed state survive reload',async({page})=>{
  await page.goto('http://127.0.0.1:8080');
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
- await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую'}]);go('travel')});
+ await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую'},{id:'q',name:'Тушь',status:'Использую'}]);go('travel')});
  await page.locator('[name=name]').fill('Отпуск');
  await page.getByRole('button',{name:'Создать список'}).click();
- await page.getByRole('button',{name:'Добавить: Крем',exact:true}).click();
+ await page.getByRole('button',{name:'+ Добавить средства',exact:true}).click();
+ await page.getByRole('checkbox',{name:'Крем',exact:true}).check();
+ await page.getByRole('checkbox',{name:'Тушь',exact:true}).check();
+ await page.getByRole('button',{name:'Сохранить состав'}).click();
  await page.getByRole('checkbox',{name:'Упаковано: Крем'}).check();
  await expect.poll(()=>page.evaluate(()=>trips[0].items[0].checked)).toBe(true);
  page.once('dialog',d=>d.accept('Море'));
@@ -264,11 +267,16 @@ test('travel list rename and packed state survive reload',async({page})=>{
  await page.reload();
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(()=>go('travel'));
- await expect(page.getByText('Море',{exact:true})).toBeVisible();
+ await page.locator('.trip-overview').filter({hasText:'Море'}).click();
  await expect(page.getByRole('checkbox',{name:'Упаковано: Крем'})).toBeChecked();
  await page.getByRole('button',{name:'Удалить: Крем',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>trips[0].items.length)).toBe(0);
- await expect(page.getByRole('button',{name:'Добавить: Крем',exact:true})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>trips[0].items.length)).toBe(1);
+ await expect(page.getByRole('checkbox',{name:'Упаковано: Крем'})).toHaveCount(0);
+ await expect(page.getByRole('checkbox',{name:'Упаковано: Тушь'})).toBeVisible();
+ expect(await page.evaluate(()=>products.length)).toBe(2);
+ await page.getByRole('button',{name:'+ Добавить средства',exact:true}).click();
+ await expect(page.getByRole('checkbox',{name:'Тушь',exact:true})).toBeChecked();
+ await expect(page.getByRole('checkbox',{name:'Крем',exact:true})).not.toBeChecked();
 });
 test('cosmetics sorted by expiry with undated products last',async({page})=>{
  await page.goto('http://127.0.0.1:8080');
@@ -1230,3 +1238,5 @@ test('form back confirms unsaved edits and returns to parent',async({page})=>{
  await expect(page.getByRole('heading',{name:'Косметичка',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>products.length)).toBe(0);
 });
+
+test('saved product links use safe external targets',async({page})=>{await page.goto('http://127.0.0.1:8080');await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();await page.evaluate(async()=>{await saveProducts([{id:'p',name:'Крем',status:'Использую',link:'https://example.com/product'},{id:'bad',name:'Другой',status:'Использую',link:'javascript:alert(1)'}]);go('cosmetics')});const link=page.locator('.product-link');await expect(link).toHaveCount(1);await expect(link).toHaveAttribute('href','https://example.com/product');await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer')});

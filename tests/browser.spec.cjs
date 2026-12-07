@@ -237,9 +237,12 @@ test('minimal cosmetic entry and photo replacement and removal',async({page})=>{
  await page.locator('summary').filter({hasText:'Фото или скриншот'}).click();
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64');
  await page.locator('[name=photo]').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:png});
+ await expect(page.locator('.product-crop canvas')).toBeVisible();
+ await page.getByRole('button',{name:'Готово',exact:true}).click();
  await expect(page.locator('.product-photo')).toBeVisible();
  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>products[0].photo.startsWith('data:image/jpeg'))).toBe(true);
+ expect(await page.evaluate(async()=>{const img=new Image();img.src=products[0].photo;await img.decode();return [img.naturalWidth,img.naturalHeight]})).toEqual([800,800]);
  await page.evaluate(()=>editProduct(products[0]));
  await page.locator('[name=photo]').setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:png});
  await page.getByRole('button',{name:'Убрать фото',exact:true}).click();

@@ -1132,3 +1132,30 @@ test('full encrypted backup restores all seven modules and linked records',async
  expect(await page.evaluate(()=>expenseRows().map(x=>x.price).sort((a,b)=>a-b))).toEqual([150,450,900]);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('beauty-passport.settings.v1')))).toEqual(['cycle']);
 });
+
+test('third purchase after archived wish preserves cumulative expenses',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>saveProducts([{id:'p49',name:'Крем',category:'Уход за лицом',purchase:'2026-09-01',price:1000,status:'Закончилось'}]));
+ for(const [i,date,price] of [[1,'2026-10-01',1200],[2,'2026-11-01',1500]]){
+ await page.evaluate(()=>repurchase(products[0]));
+ await expect.poll(()=>page.evaluate(()=>wishes.filter(w=>!w.archived).length)).toBe(1);
+ await page.evaluate(()=>{go('wishlist');purchaseWish(wishes.find(w=>!w.archived))});
+ await page.locator('[name=date]').fill(date);
+ await page.locator('[name=price]').fill(String(price));
+ await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>products[0].purchases?.length)).toBe(i+1);
+ expect(await page.evaluate(()=>wishes.filter(w=>!w.archived).length)).toBe(0);
+ }
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(()=>({products,wishes,expenses:expenseRows()}));
+ expect(result.products).toHaveLength(1);
+ expect(result.products[0].id).toBe('p49');
+ expect(result.products[0].purchases.map(x=>x.price)).toEqual([1000,1200,1500]);
+ expect(result.wishes).toHaveLength(2);
+ expect(new Set(result.wishes.map(w=>w.id)).size).toBe(2);
+ expect(result.wishes.every(w=>w.archived&&!w.shopping&&w.productId==='p49')).toBe(true);
+ expect(result.expenses).toHaveLength(3);
+ expect(result.expenses.reduce((s,x)=>s+x.price,0)).toBe(3700);
+});

@@ -351,3 +351,12 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .collection-summary::-webkit-details-marker{display:none}
 .collection-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .collection-controls button{width:100%;margin:0;min-height:40px;font-size:12px;padding:6px}
+
+/* Center wishlist actions between divider and actual card edge. */
+.wish-catalog.list .wish-card{padding-bottom:0}
+.wish-catalog.list .wish-card .wish-strip{padding:10px 0!important}
+.wish-catalog.grid .wish-card .wish-actions{padding-bottom:0}
+.wish-catalog.grid .wish-card .wish-strip{padding:10px 0;margin:0;align-items:center}
+.wish-catalog .wish-card .wish-strip :is(.product-link,.wish-cart,.product-menu summary){display:grid;grid-template-rows:20px 14px;gap:4px;height:48px;min-height:48px;max-height:48px;align-content:center;align-items:center;justify-items:center;padding:0!important;margin:0!important;box-sizing:border-box;line-height:14px}
+.wish-catalog .wish-card .wish-strip .beauty-icon{display:grid;place-items:center;width:20px;height:20px;line-height:0}
+.wish-catalog .wish-card .wish-strip .action-label{display:block;line-height:14px;margin:0}

@@ -332,3 +332,22 @@ body::before{display:none}
 .wish-catalog.list .wish-card .wish-strip .action-dots::after{content:"";width:3px;height:3px;border-radius:50%;background:currentColor;position:absolute;top:8.5px;left:8.5px;box-shadow:-6px 0 currentColor,6px 0 currentColor}
 .panel .trip-heading .trip-rename{width:auto;min-width:0;height:36px;min-height:36px;padding:4px 0 4px 8px;font-size:12px;white-space:nowrap;color:var(--accent);background:transparent;border:0}
 .trip-heading h2{min-width:0;overflow-wrap:anywhere}
+
+/* Wishlist header action and compact collection management */
+.wish-catalog.list .wish-card .wish-active-info{position:relative;padding-right:0;padding-top:34px}
+.wish-catalog.list .wish-card .wish-active-info>.wish-purchased{position:absolute;top:0;right:0;width:auto;min-width:0;height:28px;min-height:28px;margin:0;padding:4px 10px;font-size:11px;border-radius:8px}
+.wish-catalog.list .wish-card .wish-actions{padding:0!important;margin:0!important;gap:0}
+.wish-catalog.list .wish-card .wish-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;padding:6px 0!important;margin:0!important;gap:6px}
+.wish-catalog.list .wish-card .wish-strip>*{width:100%;margin:0!important;align-self:center;box-sizing:border-box}
+.wish-catalog.list .wish-card .wish-strip :is(.product-link,.wish-cart,.product-menu summary){width:100%;height:48px;min-height:48px;max-height:48px;padding:6px 0!important;margin:0!important;display:grid;grid-template-rows:20px 14px;gap:2px;place-content:center;justify-items:center;align-items:center;box-sizing:border-box}
+.wish-catalog.list .wish-card .wish-strip :is(.product-link,.wish-cart,.product-menu summary)>span{margin:0;line-height:14px}
+.wish-catalog.list .wish-card .wish-strip .action-dots{height:20px;line-height:20px}
+.collection-row.panel{padding:8px 14px;margin:8px 0}
+.collection-summary{display:flex;align-items:center;gap:10px;min-height:44px;list-style:none}
+.collection-summary strong{flex:1;font-size:15px}
+.collection-summary small{font-size:12px;color:var(--muted)}
+details.collection-row summary::after{content:'›';font-size:22px;color:var(--muted)}
+details.collection-row[open] summary::after{transform:rotate(90deg)}
+.collection-summary::-webkit-details-marker{display:none}
+.collection-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.collection-controls button{width:100%;margin:0;min-height:40px;font-size:12px;padding:6px}

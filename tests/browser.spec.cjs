@@ -661,7 +661,7 @@ test('category management stays open and persists order visibility and reassignm
  await page.evaluate(()=>go('settings-categories'));
  await page.locator('[name=newCategory]').fill('Тестовая категория');
  await page.locator('#screen').getByRole('button',{name:'Добавить',exact:true}).click();
- const row=page.locator('#screen .category-row').filter({has:page.getByText('Тестовая категория',{exact:true})});
+ const row=page.locator('#screen .category-row').filter({has:page.locator('summary strong').getByText('Тестовая категория',{exact:true})});
  await expect(row).toBeVisible();
  const index=await page.evaluate(()=>categories.indexOf('Тестовая категория'));
  if(!await row.evaluate(x=>x.open))await row.locator('summary').click();
@@ -1044,7 +1044,9 @@ test('reference to planned visit, calendar, completion and actual expenses',asyn
  await card.getByRole('button',{name:'Запланировать',exact:true}).click();
  await page.locator('[name=date]').fill(today);
  await page.locator('[name=time]').fill('12:30');
- await page.locator('[name=reference]').selectOption(ref);
+ await page.getByRole('button',{name:'Выбрать из вдохновения',exact:true}).click();
+ await page.locator('.visit-reference-tile').filter({hasText:'Референс маникюра'}).click();
+ await expect(page.locator('[name=reference]')).toHaveValue(ref);
  await page.getByRole('button',{name:'Запланировать',exact:true}).click();
  await expect(card.getByText('Запланированные посещения (1)')).toBeVisible();
  expect(await page.evaluate(()=>expenseRows())).toEqual([]);

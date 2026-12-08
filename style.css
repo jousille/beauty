@@ -366,3 +366,11 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .collection-row.panel .collection-controls>button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;margin:0;padding:6px 8px;border-radius:12px;font-size:12px;font-weight:500;line-height:1.25;text-align:center}
 .collection-row.panel .collection-controls>button.primary{background:var(--accent);color:white;border:1px solid var(--accent)}
 .collection-row.panel .collection-controls>button.action-delete{background:white;color:var(--accent);border:1px solid var(--line)}
+
+/* Align wishlist information with photo; reserve horizontal space for purchase. */
+.wish-catalog.list .wish-card .cosmetic-info{align-self:start;justify-content:flex-start;min-width:0;padding:0;gap:5px}
+.wish-catalog.list .wish-card .wish-active-info{padding-top:0;padding-right:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px;row-gap:5px}
+.wish-catalog.list .wish-card .wish-active-info>*{grid-column:1/-1}
+.wish-catalog.list .wish-card .wish-active-info>.cosmetic-brand{grid-column:1;grid-row:1;align-self:center;overflow-wrap:anywhere;margin:0}
+.wish-catalog.list .wish-card .wish-active-info>.wish-purchased{position:static;grid-column:2;grid-row:1;align-self:start;justify-self:end;margin:0}
+.wish-catalog.list .wish-card .cosmetic-name,.wish-catalog.list .wish-card .cosmetic-shade{margin:0;padding-block:0;text-align:left}

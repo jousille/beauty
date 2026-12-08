@@ -395,3 +395,9 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .visit-reference-preview img{width:64px;height:64px;object-fit:cover;border-radius:8px}
 .panel .visit-reference-preview strong{font-size:14px;flex:1}
 .panel .visit-reference-preview .action-delete{background:white;color:var(--accent);font-size:12px}
+
+/* Match category actions to collection actions. */
+.panel .category-row .collection-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;margin:12px 0 4px}
+.panel .category-row .collection-controls>button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;margin:0;padding:6px 8px;border-radius:12px;font-size:12px;font-weight:500;line-height:1.25;text-align:center}
+.panel .category-row .collection-controls>button.primary{background:var(--accent);color:white;border:1px solid var(--accent)}
+.panel .category-row .collection-controls>button.action-delete{background:white;color:var(--accent);border:1px solid var(--line)}

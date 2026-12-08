@@ -291,7 +291,7 @@ test('wishlist shopping selection and sharing excludes archived and optional det
  await page.goto('http://127.0.0.1:8080');
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(async()=>{await saveList(wishKey,[{id:'a',name:'Крем',price:'1200',shopping:true,link:'https://example.com/cream',priority:'Высокий'},{id:'b',name:'Помада',price:'900',shopping:false},{id:'c',name:'Архивное средство',archived:true}]);go('wishlist')});
- await page.getByRole('button',{name:'Список покупок',exact:true}).click();
+ await page.getByRole('button',{name:'Купить',exact:true}).click();
  await expect(page.locator('.wish-card')).toHaveCount(1);
  await page.getByRole('button',{name:'Поделиться списком'}).click();
  const preview=page.locator('textarea[readonly]');
@@ -381,7 +381,7 @@ test('shopping estimates include only active shopping items and stay out of actu
  const home=page.locator('#nav').getByRole('button',{name:'Главная',exact:true});
  const wishlistTile=page.locator('.tile').filter({hasText:'Хочу купить'});
  const expensesTile=page.locator('.tile').filter({hasText:'Расходы'});
- const shopping=page.getByRole('button',{name:'Список покупок',exact:true});
+ const shopping=page.getByRole('button',{name:'Купить',exact:true});
  const cards=page.locator('.wish-card');
  const summary=page.locator('.wish-summary');
  const total=summary.getByRole('heading');

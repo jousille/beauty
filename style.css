@@ -295,3 +295,16 @@ body::before{display:none}
 .favorite-card .favorite-actions{border-top:0;padding-top:8px}
 .wish-card .wish-strip .wish-cart[aria-pressed=true]{background:var(--soft);border-radius:10px;width:calc(100% - 6px)}
 .wish-card .wish-strip .wish-cart[aria-pressed=true] .beauty-icon{background:transparent;box-shadow:none;border-radius:0}
+
+/* Consistent action baselines and calendar hierarchy */
+.cosmetic-catalog.grid .cosmetic-actions,.wish-card .wish-strip{display:flex;align-items:stretch;justify-content:center;gap:4px}
+.cosmetic-catalog.grid .cosmetic-actions>:not(.cosmetic-favorite),.wish-card .wish-strip>*{flex:1 1 0;min-width:0;width:auto;margin:0}
+.cosmetic-catalog.grid .cosmetic-actions .card-buy,.cosmetic-catalog.grid .cosmetic-actions .product-link,.wish-card .wish-strip .product-link,.wish-card .wish-strip .wish-cart,.cosmetic-card .product-menu summary{display:grid;grid-template-rows:20px 24px;justify-items:center;align-content:center;align-items:start;gap:5px;height:58px;min-height:58px;padding:4px 2px;box-sizing:border-box;line-height:12px}
+.cosmetic-card .product-menu summary{width:100%}
+.cosmetic-catalog.list .cosmetic-actions>.product-menu summary{height:44px;min-height:44px;grid-template-rows:20px 12px;gap:2px}
+.wish-card .wish-strip .wish-cart[aria-pressed=true]{width:auto;padding-inline:4px;border-radius:10px}
+.wish-catalog.list .wish-card .wish-strip :is(.product-link,.wish-cart,.product-menu summary){height:48px;min-height:48px;grid-template-rows:20px 12px;gap:4px}
+.wish-catalog.list .wish-card .wish-actions>.primary{min-height:32px;padding:6px;font-size:13px}
+.trip-heading{align-items:center}.trip-heading h2{margin:0;line-height:1.25}.panel .trip-heading .trip-rename{align-self:center;margin:0}
+.calendar-event.calendar-event-visit{background:var(--soft);border-color:#e8c1cd;border-left:3px solid var(--accent)}
+.calendar-event.calendar-event-repeat,.calendar-event.calendar-event-expiry{background:white;border-color:var(--line)}

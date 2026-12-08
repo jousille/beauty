@@ -283,3 +283,15 @@ body::before{display:none}
 .cosmetic-card .product-menu[open]>button:last-child{border-radius:0 0 10px 10px;border-bottom:0;box-shadow:0 4px 12px #331e2514}
 .favorite-buy{display:flex;align-items:center;justify-content:center;gap:6px}
 .favorite-buy .beauty-icon{width:20px;height:20px}
+
+/* Mobile spacing refinements */
+.cosmetic-catalog.list .cosmetic-actions{display:flex;justify-content:center;align-items:center;gap:6px}
+.cosmetic-catalog.list .cosmetic-actions>.product-link,.cosmetic-catalog.list .cosmetic-actions>.card-buy,.cosmetic-catalog.list .cosmetic-actions>.product-menu{flex:1 1 0;min-width:0;width:auto;margin:0;align-self:center}
+.cosmetic-catalog.list .cosmetic-actions>.product-menu summary{width:100%;height:44px;min-height:44px}
+.cosmetic-catalog.list .cosmetic-actions>.card-buy,.cosmetic-catalog.list .cosmetic-actions>.product-link{justify-content:center;text-align:center}
+.panel:has([name="trip-search"]) .setting,.trip-detail .trip-item{border:0;padding-block:7px}
+.favorite-card .favorite-open>:not(.favorite-picture){margin-inline:10px;padding-inline:0;max-width:calc(100% - 20px);box-sizing:border-box}
+.favorite-card .favorite-open>.cosmetic-status{padding:4px 7px}
+.favorite-card .favorite-actions{border-top:0;padding-top:8px}
+.wish-card .wish-strip .wish-cart[aria-pressed=true]{background:var(--soft);border-radius:10px;width:calc(100% - 6px)}
+.wish-card .wish-strip .wish-cart[aria-pressed=true] .beauty-icon{background:transparent;box-shadow:none;border-radius:0}

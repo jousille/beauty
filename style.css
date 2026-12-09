@@ -465,3 +465,11 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.panel .settings-actions>button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:44px;height:100%;padding:8px;font-size:13px;line-height:1.25;border-radius:12px;margin:0}
 :is(.settings-backup-panel,.settings-data-panel) h3{margin:20px 0 8px;border:0}.settings-storage-panel progress{margin:0 0 8px}
 .cosmetic-card .product-menu summary{grid-template-rows:none!important;display:flex!important;align-items:center;justify-content:center}
+
+.settings-reminders .reminder-setting{align-items:end}
+.settings-reminders .reminder-setting>.setting{display:flex;align-items:center;min-height:36px;padding:0;margin:0;align-self:end}
+.settings-reminders .reminder-setting>.setting input[type=checkbox]{flex:0 0 22px;margin:0}
+.settings-reminders .reminder-setting .field input{height:36px;margin-bottom:0}
+.library-edit-actions{border-top:0;padding-top:0;gap:8px;margin:12px 0 0}
+.library-detail .library-edit-actions>button:is(.action-outline,.action-delete){display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;height:100%;border:1px solid var(--blush);border-radius:12px;background:transparent;padding:8px;font-size:13px;line-height:1.25;text-align:center}
+.library-detail .pdf-actions>button{width:100%;text-align:center;min-height:44px;border-radius:12px}

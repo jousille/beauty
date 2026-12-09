@@ -1452,3 +1452,38 @@ test('fitness encrypted backup restores linked records after local deletion',asy
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  expect(await page.evaluate(()=>fitnessData.programs[0].entries[0].workoutId===fitnessData.workouts[0].id&&fitnessData.photos[0].measurementId===fitnessData.measurements[0].id&&fitnessData.activity[0].status==='cancelled')).toBe(true);
 });
+
+test('fitness recurring occurrence can be moved and cancelled',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const original=await page.evaluate(()=>{fitnessData={...emptyFitness(),workouts:[{id:'w',name:'Пилатес',exercises:[]}],programs:[{id:'p',name:'Программа',scheduleEnabled:true,scheduleStart:'2026-12-01',entries:[{workoutId:'w',day:'Понедельник'}]}]};go('fitness-activity');const a=fitnessRecurring('2026-12')[0];fitnessActivityEdit(a);return a.occurrence});
+ await page.locator('[name=date]').fill('2026-12-08');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Активность',exact:true})).toBeVisible();
+ expect(await page.evaluate(o=>!fitnessRecurring('2026-12').some(a=>a.occurrence===o),original)).toBe(true);
+ await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+ await page.locator('[name=status]').selectOption('Отменено');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByText(/Отменено/)).toBeVisible();
+ expect(await page.evaluate(o=>fitnessData.activity[0].status==='cancelled'&&!fitnessRecurring('2026-12').some(a=>a.occurrence===o),original)).toBe(true);
+});
+test('fitness steps distance rest and comparison on mobile',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-activity');fitnessActivityEdit()});
+ await page.locator('[name=name]').fill('Прогулка');
+ await page.locator('[name=steps]').fill('8000');
+ await page.locator('[name=distance]').fill('5.5');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByText(/8000 шагов/)).toBeVisible();
+ await page.evaluate(()=>fitnessActivityEdit());
+ await page.locator('[name=status]').selectOption('День отдыха');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'День отдыха',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>fitnessData.activity.some(a=>a.steps===8000&&a.distance===5.5)&&fitnessData.activity.some(a=>a.status==='rest'&&!a.training))).toBe(true);
+ await page.evaluate(()=>{fitnessData.measurements=[{id:'m1',date:'2026-11-01',values:{weight:58}},{id:'m2',date:'2026-11-10',values:{weight:57}},{id:'m3',date:'2026-12-01',values:{weight:59}}];go('fitness-measurements');fitnessMeasurementCompare()});
+ await page.locator('[name=secondMeasurement]').selectOption('m2');
+ await expect(page.locator('.fitness-compare-table')).toContainText('-1');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

@@ -481,3 +481,20 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .panel:has([name=schedule])>details{margin:16px 0;padding:10px 0}
 .panel:has([name=schedule])>.field:has([name=reminder]){margin:12px 0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .panel:has([name=schedule])>.field>[name=reminder]{margin:0;flex:0 0 22px;width:22px;height:22px}
+
+/* Fitness: compact, consistent cards and controls. */
+body[data-page^="fitness"] .library-list-card{padding:14px;margin:10px 0;overflow-wrap:anywhere}
+body[data-page^="fitness"] .visit-detail-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:10px 0 0;align-items:stretch}
+body[data-page^="fitness"] .visit-detail-actions>button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:44px;height:100%;padding:8px 10px;margin:0;border-radius:12px;font-size:13px;line-height:1.3}
+body[data-page^="fitness"] form.panel{padding:16px}
+body[data-page^="fitness"] form .panel{padding:12px;margin:8px 0;border:1px solid var(--blush)}
+body[data-page^="fitness"] .field{margin-bottom:12px}
+body[data-page^="fitness"] .field input[type=checkbox]{flex:0 0 22px;margin:0}
+body[data-page^="fitness"] progress{accent-color:var(--accent);height:8px;display:block;margin:10px 0}
+body[data-page^="fitness"] details{margin:12px 0}
+body[data-page^="fitness"] details summary{padding:8px 0;cursor:pointer}
+body[data-page^="fitness"] .fitness-compare-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.fitness-compare-table th,.fitness-compare-table td{padding:10px 4px;border-bottom:1px solid var(--blush);text-align:right;overflow-wrap:anywhere;vertical-align:top}
+.fitness-compare-table th:first-child,.fitness-compare-table td:first-child{text-align:left;width:37%}
+.fitness-compare-table th{color:var(--muted);font-size:12px;font-weight:600}
+.fitness-compare-table td:last-child{color:var(--accent)}

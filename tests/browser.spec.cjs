@@ -1315,3 +1315,41 @@ test('home care date calculation supports daily weekdays and manual schedules',a
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  expect(await page.evaluate(()=>{const p={type:'Дом',history:[{date:'2026-12-07'}]};return [procedureDates({...p,homeSchedule:'daily'}).next,procedureDates({...p,homeSchedule:'weekdays',homeDays:[3,5]}).next,procedureDates({...p,homeSchedule:'manual'}).next]})).toEqual(['2026-12-08','2026-12-09',null]);
 });
+
+test('fitness activity persists and appears in calendar',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-activity');fitnessActivityEdit({training:true,status:'planned'})});
+ await page.locator('[name=name]').fill('Пилатес');
+ await page.locator('[name=duration]').fill('45');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Пилатес',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('calendar'));
+ await expect(page.getByRole('button',{name:/Пилатес/})).toBeVisible();
+ expect(await page.evaluate(()=>fitnessWeek().length)).toBe(0);
+});
+test('fitness measurement persists after reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-measurements');fitnessMeasurementEdit()});
+ await page.locator('[name=weight]').fill('58.5');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByText('Вес · 58.5 кг',{exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>fitnessData.measurements[0].values.weight)).toBe(58.5);
+});
+test('fitness membership expense is counted once and encrypted backup round trips',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-expenses');fitnessSubscriptionEdit()});
+ await page.locator('[name=name]').fill('Бассейн');
+ await page.locator('[name=price]').fill('3000');
+ await page.locator('[name=remaining]').fill('8');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Абонементы',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>expenseRows().filter(x=>x.source==='Фитнес').reduce((n,x)=>n+x.price,0))).toBe(3000);
+ expect(await page.evaluate(async()=>{const blob=await BeautyBackup.create('test-password',[fitnessKey]);const p=await BeautyBackup.read(blob,'test-password');return p.entries[0][1]})).toEqual(await page.evaluate(()=>fitnessData));
+});

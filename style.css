@@ -457,3 +457,11 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .wish-catalog.list .wish-card .wish-strip > :is(a.product-link,button.wish-cart)>span:not(.beauty-icon){display:inline!important;white-space:nowrap;flex:0 0 auto;line-height:14px}
 .wish-catalog.list .wish-card .wish-strip > :is(a.product-link,button.wish-cart)>.beauty-icon{display:inline-flex!important;flex:0 0 20px;align-items:center;justify-content:center}
 .wish-catalog.list .wish-card .wish-strip .product-menu summary,.cosmetic-catalog.list .cosmetic-actions .product-menu summary{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0}
+
+/* Compact settings: spacing instead of repeated rules. */
+:is(.settings-reminders,.settings-backup-panel,.settings-storage-panel,.settings-data-panel) .setting{border:0;padding:6px 0;min-height:36px}
+.settings-reminders .reminder-setting{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:12px;padding:6px 0;margin:0 0 6px}
+.settings-reminders .reminder-setting .field{margin:0;font-size:11px}.settings-reminders .reminder-setting .field input{min-height:36px;padding:6px 8px;width:100%}.settings-reminders .reminder-setting .setting{gap:8px;font-size:13px}
+.settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.panel .settings-actions>button{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:44px;height:100%;padding:8px;font-size:13px;line-height:1.25;border-radius:12px;margin:0}
+:is(.settings-backup-panel,.settings-data-panel) h3{margin:20px 0 8px;border:0}.settings-storage-panel progress{margin:0 0 8px}
+.cosmetic-card .product-menu summary{grid-template-rows:none!important;display:flex!important;align-items:center;justify-content:center}

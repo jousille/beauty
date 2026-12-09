@@ -72,7 +72,7 @@ nav button[aria-current=page]:not(.primary) .beauty-icon{background:var(--blush)
 .general-calendar-grid .calendar-day{min-height:44px;margin:0;padding:2px;border-radius:8px}
 .calendar-dots{margin-top:1px;min-height:5px}
 .calendar-legend{margin-top:6px;gap:8px}
-body[data-page=calendar] header{padding-bottom:8px;margin-bottom:4px}
+body:not([data-page=home]) header{padding-bottom:8px;margin-bottom:4px}
 
 .upcoming-date{display:flex;flex-direction:column;align-items:center;background:var(--soft);border-radius:10px;padding:6px;flex-shrink:0;color:var(--accent)}
 .upcoming-date strong{font-size:23px}
@@ -439,10 +439,21 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .panel .history-compact{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:10px 12px;margin:6px 0;min-height:48px;background:white;border:1px solid #ead7de;border-radius:12px;color:inherit;gap:8px}.history-info{display:grid;gap:3px;min-width:0}.history-info strong{font-size:15px}.history-info small{font-size:12px;color:#805b69}.history-chevron{font-size:23px;color:#805b69;line-height:1}
 
 /* Shared list actions and top navigation spacing. */
-body:is([data-page=calendar],[data-page=search],[data-page=favorites]) header{padding-bottom:8px;margin-bottom:4px}
+
 .wish-catalog.list .wish-card .wish-strip :is(.product-link,.wish-cart){display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;font-size:12px;white-space:nowrap}
 .wish-catalog.list .wish-card .wish-strip .action-label,.cosmetic-catalog.list .cosmetic-actions .action-label{font-size:12px;line-height:14px}
 .wish-catalog.list .wish-card .wish-strip .product-menu summary,.cosmetic-catalog.list .cosmetic-actions .product-menu summary{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;font-size:12px}
 .reference-viewer .reference-viewer-close{display:grid;place-items:center;box-sizing:border-box;aspect-ratio:1;width:44px;height:44px;min-width:44px;max-width:44px;min-height:44px;max-height:44px;padding:0;margin:0;text-align:center;font-size:0;line-height:0;z-index:2;appearance:none}
 .reference-viewer .reference-viewer-close::before,.reference-viewer .reference-viewer-close::after{content:"";position:absolute;top:50%;left:50%;width:18px;height:2px;border-radius:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
 .reference-viewer .reference-viewer-close::after{transform:translate(-50%,-50%) rotate(-45deg)}
+
+/* Shared compact action bar for both list catalogs. */
+.cosmetic-card .product-menu summary .action-label{display:none}
+.cosmetic-card .product-menu summary{display:flex;align-items:center;justify-content:center;flex-direction:row;gap:0}
+.cosmetic-card .product-menu summary .action-dots{display:grid;place-items:center;position:relative;width:24px;height:24px;font-size:0;line-height:0}
+.cosmetic-card .product-menu summary .action-dots::after{content:"";position:absolute;top:50%;left:50%;width:3px;height:3px;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);box-shadow:-7px 0 currentColor,7px 0 currentColor}
+.wish-catalog.list .wish-card .wish-strip{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.wish-catalog.list .wish-card .wish-strip > :is(a.product-link,button.wish-cart){display:flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-size:12px}
+.wish-catalog.list .wish-card .wish-strip > :is(a.product-link,button.wish-cart)>span:not(.beauty-icon){display:inline!important;white-space:nowrap;flex:0 0 auto;line-height:14px}
+.wish-catalog.list .wish-card .wish-strip > :is(a.product-link,button.wish-cart)>.beauty-icon{display:inline-flex!important;flex:0 0 20px;align-items:center;justify-content:center}
+.wish-catalog.list .wish-card .wish-strip .product-menu summary,.cosmetic-catalog.list .cosmetic-actions .product-menu summary{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0}

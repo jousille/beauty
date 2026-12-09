@@ -1353,3 +1353,52 @@ test('fitness membership expense is counted once and encrypted backup round trip
  expect(await page.evaluate(()=>expenseRows().filter(x=>x.source==='Фитнес').reduce((n,x)=>n+x.price,0))).toBe(3000);
  expect(await page.evaluate(async()=>{const blob=await BeautyBackup.create('test-password',[fitnessKey]);const p=await BeautyBackup.read(blob,'test-password');return p.entries[0][1]})).toEqual(await page.evaluate(()=>fitnessData));
 });
+
+test('fitness workout PDF program editing and quick completion',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-workouts');fitnessEdit('workouts')});
+ await page.locator('[name=name]').fill('Силовая');
+ await page.locator('[name=pdf]').setInputFiles({name:'workout.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
+ await page.getByRole('button',{name:'+ Упражнение',exact:true}).click();
+ await page.locator('[name=exercise]').fill('Приседания');
+ await page.locator('[name=sets]').fill('3');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Силовая',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Выполнено сегодня',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>fitnessData.activity.length)).toBe(1);
+ await page.evaluate(()=>{go('fitness-programs');fitnessEdit('programs')});
+ await page.locator('[name=name]').fill('Моя программа');
+ await page.getByRole('button',{name:'+ Тренировка',exact:true}).click();
+ await page.locator('[name=day]').selectOption('Понедельник');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Моя программа',exact:true})).toBeVisible();
+ await page.evaluate(()=>fitnessEdit('programs',fitnessData.programs[0]));
+ await page.locator('[name=name]').fill('Новая программа');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Новая программа',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>({pdf:fitnessData.workouts[0].pdf.startsWith('data:application/pdf'),exercise:fitnessData.workouts[0].exercises[0].name,linked:fitnessData.programs[0].entries[0].workoutId===fitnessData.workouts[0].id,done:fitnessData.activity[0].status}))).toEqual({pdf:true,exercise:'Приседания',linked:true,done:'done'});
+ expect(await page.evaluate(async()=>{const p=await BeautyBackup.read(await BeautyBackup.create('test-password',[fitnessKey]),'test-password');return p.entries[0][1].workouts[0].pdf===fitnessData.workouts[0].pdf})).toBe(true);
+});
+test('fitness photo diary uploads compares and backs up two photos',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
+ for(const date of ['2026-11-01','2026-12-01']){
+ await page.evaluate(()=>{go('fitness-photos');fitnessPhotoEdit()});
+ await page.locator('[name=date]').fill(date);
+ await page.locator('[name=photo]').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:png});
+ await page.locator('[name=angle]').selectOption('Анфас');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Фотодневник',exact:true})).toBeVisible();
+ }
+ await page.getByRole('button',{name:'Сравнить',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Сравнение фотографий'})).toBeVisible();
+ await expect(page.locator('#screen img')).toHaveCount(2);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(async()=>{const p=await BeautyBackup.read(await BeautyBackup.create('test-password',[fitnessKey]),'test-password');return p.entries[0][1].photos})).toEqual(await page.evaluate(()=>fitnessData.photos));
+ expect(await page.evaluate(()=>fitnessData.photos.length)).toBe(2);
+});

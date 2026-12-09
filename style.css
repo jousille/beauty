@@ -471,8 +471,13 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .settings-reminders .reminder-setting>.setting input[type=checkbox]{flex:0 0 22px;margin:0}
 .settings-reminders .reminder-setting .field input{height:36px;margin-bottom:0}
 .library-edit-actions{border-top:0;padding-top:0;gap:8px;margin:12px 0 0}
-.library-detail .library-edit-actions>button:is(.action-outline,.action-delete){display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;height:100%;border:1px solid var(--blush);border-radius:12px;background:transparent;padding:8px;font-size:13px;line-height:1.25;text-align:center}
+:is(.library-detail,.home-care-card) .library-edit-actions>button:is(.action-outline,.action-delete){display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;height:100%;border:1px solid var(--blush);border-radius:12px;background:transparent;padding:8px;font-size:13px;line-height:1.25;text-align:center}
 .library-detail .pdf-actions>button{width:100%;text-align:center;min-height:44px;border-radius:12px}
 
 .library-list-card{padding:12px 14px;margin:8px 0}.library-list-card h3{margin:0 0 4px;font-size:16px}.library-list-card p{margin:4px 0;font-size:13px}.library-list-card>button{margin:8px 0 0;min-height:44px;padding:8px 12px;width:100%;text-align:center}
 .home-care-card{padding:14px;margin:10px 0}.home-care-card h3{margin:0 0 6px}.home-care-card p{margin:5px 0}.home-care-card>button.primary{width:100%;text-align:center;margin:10px 0 0}.home-care-card .library-edit-actions{margin:8px 0}.home-care-card .procedure-details{margin-top:8px}.home-care-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}.home-care-days[hidden]{display:none}.home-care-days label{display:grid;justify-items:center;gap:4px;font-size:12px}.home-care-days input{margin:0}
+
+/* Home care form: separate product selection and reminder. */
+.panel:has([name=schedule])>details{margin:16px 0;padding:10px 0}
+.panel:has([name=schedule])>.field:has([name=reminder]){margin:12px 0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel:has([name=schedule])>.field>[name=reminder]{margin:0;flex:0 0 22px;width:22px;height:22px}

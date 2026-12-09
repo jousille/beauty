@@ -1046,7 +1046,8 @@ test('reference to planned visit, calendar, completion and actual expenses',asyn
  await page.locator('[name=time]').fill('12:30');
  await expect(page.locator('[name=reference]')).toHaveValue(ref);
  await page.getByRole('button',{name:'Изменить референс',exact:true}).click();
- await page.locator('.visit-reference-tile').filter({hasText:'Референс маникюра'}).click();
+ await expect(page.locator('.visit-reference-tile').filter({hasText:'Референс маникюра'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Готово',exact:true}).click();
  await expect(page.locator('[name=reference]')).toHaveValue(ref);
  await page.getByRole('button',{name:'Запланировать',exact:true}).click();
  await expect(card.getByText('Запланированные посещения (1)')).toBeVisible();

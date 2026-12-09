@@ -1402,3 +1402,34 @@ test('fitness photo diary uploads compares and backs up two photos',async({page}
  expect(await page.evaluate(async()=>{const p=await BeautyBackup.read(await BeautyBackup.create('test-password',[fitnessKey]),'test-password');return p.entries[0][1].photos})).toEqual(await page.evaluate(()=>fitnessData.photos));
  expect(await page.evaluate(()=>fitnessData.photos.length)).toBe(2);
 });
+
+test('fitness search reminders and hidden module',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(async()=>{fitnessData={...emptyFitness(),activity:[{id:'a',name:'Пилатес тест',date:localDay(),status:'planned',training:true,exercises:[]}]};await BeautyStorage.set(fitnessKey,fitnessData);notificationPrefs=[{id:'fitnessTraining',name:'Фитнес',enabled:true,days:1}];go('home')});
+ await expect(page.getByText('Пилатес тест · тренировка',{exact:true})).toBeVisible();
+ await page.evaluate(()=>go('search'));
+ await page.locator('[name=q]').fill('Пилатес тест');
+ await expect(page.getByText('Пилатес тест',{exact:true})).toBeVisible();
+ await page.evaluate(()=>{hidden=[...hidden,'fitness'];go('search')});
+ await expect(page.getByText('Пилатес тест',{exact:true})).toHaveCount(0);
+ await page.evaluate(()=>go('home'));
+ await expect(page.getByText('Пилатес тест · тренировка',{exact:true})).toHaveCount(0);
+});
+test('fitness membership renewal preserves previous expense and session deduction',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{go('fitness-expenses');fitnessSubscriptionEdit()});
+ await page.locator('[name=name]').fill('Бассейн');
+ await page.locator('[name=price]').fill('3000');
+ await page.locator('[name=remaining]').fill('8');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await page.getByRole('button',{name:'Списать занятие',exact:true}).click();
+ await expect(page.getByText('Осталось занятий: 7',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Продлить',exact:true}).click();
+ await page.locator('[name=price]').fill('3500');
+ await page.locator('[name=remaining]').fill('10');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByText('Осталось занятий: 10',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>({subscriptions:fitnessData.subscriptions.length,expenses:fitnessData.expenses.length,total:expenseRows().filter(x=>x.source==='Фитнес').reduce((n,x)=>n+x.price,0)}))).toEqual({subscriptions:1,expenses:2,total:6500});
+});

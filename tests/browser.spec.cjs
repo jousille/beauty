@@ -1055,6 +1055,9 @@ test('reference to planned visit, calendar, completion and actual expenses',asyn
  await page.getByRole('button',{name:today,exact:true}).click();
  await expect(page.locator('.calendar-event').filter({hasText:'Тестовый маникюр'})).toContainText('12:30');
  await page.locator('.calendar-event').filter({hasText:'Тестовый маникюр'}).click();
+ await expect(page.locator('.visit-detail')).toContainText('12:30');
+ await expect(page.locator('.visit-detail-reference')).toContainText('Референс маникюра');
+ await page.getByRole('button',{name:'Отметить выполнение',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Отметить выполнение',exact:true})).toBeVisible();
  await expect(page.locator('[name=reference]')).toHaveValue(ref);
  await page.locator('[name=price]').fill('1500');
@@ -1228,6 +1231,8 @@ test('home shows three upcoming visits ordered by date and time',async({page})=>
  await expect(page.locator('.upcoming-visit').first().locator('.upcoming-date strong')).toHaveText('01');
  await expect(page.locator('.upcoming-visit').first().locator('.upcoming-date small')).toHaveText('января');
  await page.locator('.upcoming-visit').first().click();
+ await expect(page.locator('.visit-detail')).toContainText('01.01.2099 09:00');
+ await page.getByRole('button',{name:'Редактировать запись',exact:true}).click();
  await expect(page.locator('[name=date]')).toHaveValue('2099-01-01');
  await expect(page.locator('[name=time]')).toHaveValue('09:00');
 });

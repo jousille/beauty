@@ -1433,3 +1433,22 @@ test('fitness membership renewal preserves previous expense and session deductio
  await expect(page.getByText('Осталось занятий: 10',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>({subscriptions:fitnessData.subscriptions.length,expenses:fitnessData.expenses.length,total:expenseRows().filter(x=>x.source==='Фитнес').reduce((n,x)=>n+x.price,0)}))).toEqual({subscriptions:1,expenses:2,total:6500});
 });
+
+test('fitness encrypted backup restores linked records after local deletion',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ const date=localDay(),original={...emptyFitness(),workouts:[{id:'w',name:'Пилатес',exercises:[]}],programs:[{id:'p',name:'Программа',entries:[{workoutId:'w',day:'Понедельник'}],scheduleEnabled:true,scheduleStart:date}],activity:[{id:'a',name:'Пилатес',workoutId:'w',date,status:'cancelled',training:false,exercises:[]}],measurements:[{id:'m',date,values:{weight:58}}],photos:[{id:'f',date,measurementId:'m',photo:'data:image/png;base64,AA=='}]};
+ await BeautyStorage.set(fitnessKey,original);
+ const blob=await BeautyBackup.create('test-password',[fitnessKey]);
+ await BeautyStorage.set(fitnessKey,emptyFitness());
+ const cleared=(await BeautyStorage.get(fitnessKey)).workouts.length===0;
+ const restored=await BeautyBackup.read(blob,'test-password');
+ await BeautyStorage.batch(restored.entries);
+ return {cleared,equal:JSON.stringify(await BeautyStorage.get(fitnessKey))===JSON.stringify(original)};
+ });
+ expect(result).toEqual({cleared:true,equal:true});
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>fitnessData.programs[0].entries[0].workoutId===fitnessData.workouts[0].id&&fitnessData.photos[0].measurementId===fitnessData.measurements[0].id&&fitnessData.activity[0].status==='cancelled')).toBe(true);
+});

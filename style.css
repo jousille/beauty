@@ -413,3 +413,19 @@ details.collection-row[open] summary::after{transform:rotate(90deg)}
 .reference-viewer img{max-width:100%;max-height:calc(100dvh - 90px);object-fit:contain;flex-shrink:1}
 .reference-viewer-close{align-self:flex-end;flex-shrink:0}
 .reference-viewer::backdrop{background:#171317}
+
+/* Match wishlist list cards to cosmetics list geometry. */
+.wish-catalog.list .wish-card{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:10px;padding:12px 12px 0}
+.wish-catalog.list .wish-card .cosmetic-info{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;padding:0;min-width:0}
+.wish-catalog.list .wish-card .wish-active-info{padding-right:70px}
+.wish-catalog.list .wish-card .wish-active-info>.wish-purchased{position:absolute;top:12px;right:12px;margin:0;min-height:28px;height:28px}
+.cosmetic-catalog.list .cosmetic-info,.wish-catalog.list .wish-card .cosmetic-info{gap:5px}
+.cosmetic-catalog.list .cosmetic-name,.wish-catalog.list .wish-card .cosmetic-name{min-height:0;margin:0;padding:0;line-height:1.25;text-align:left}
+.wish-catalog.list .wish-card .wish-strip :is(.product-link,.wish-cart){display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;font-size:12px}
+.wish-catalog.list .wish-card .wish-strip .product-menu summary{display:flex;flex-direction:column;gap:4px}
+.reference-viewer .reference-viewer-close{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;background:#302a30!important;color:#fff!important;border:1px solid #777!important;border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;font-size:28px;line-height:1}
+.visit-detail-gallery,.visit-reference-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.visit-detail-reference,.visit-reference-item{min-width:0;display:grid;gap:6px;align-content:start}
+.visit-detail-reference img,.visit-reference-item img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}
+.visit-open{width:100%;text-align:left}
+.visit-reference-tile[aria-pressed=true]{outline:2px solid var(--accent)}

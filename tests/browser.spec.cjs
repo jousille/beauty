@@ -1290,3 +1290,28 @@ test('card actions stay aligned across mobile widths and menus do not resize car
   expect(await page.evaluate(()=>document.body.scrollWidth<=document.body.clientWidth+1)).toBeTruthy();
  }
 });
+
+test('home care schedule and one click completion persist without expenses',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{procedureType='Дом';go('procedures')});
+ await page.getByRole('button',{name:'+ Добавить',exact:true}).click();
+ await page.locator('[name=name]').fill('LED-маска');
+ await page.locator('[name=schedule]').selectOption('interval');
+ await page.locator('[name=interval]').fill('2');
+ await page.locator('[name=duration]').fill('15');
+ await page.locator('[name=period]').selectOption('Вечер');
+ await page.locator('[name=notes]').fill('Инструкция');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await page.getByRole('button',{name:'Выполнено сегодня',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Сегодня выполнено',exact:true})).toBeDisabled();
+ expect(await page.evaluate(()=>({count:procedureList[0].history.length,expenses:expenseRows().length,next:procedureDates(procedureList[0]).next,expected:new Date(Date.parse(localDay())+2*86400000).toISOString().slice(0,10)}))).toEqual(expect.objectContaining({count:1,expenses:0,next:await page.evaluate(()=>new Date(Date.parse(localDay())+2*86400000).toISOString().slice(0,10))}));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>({schedule:procedureList[0].homeSchedule,duration:procedureList[0].homeDuration,period:procedureList[0].homePeriod,count:procedureList[0].history.length}))).toEqual({schedule:'interval',duration:15,period:'Вечер',count:1});
+});
+test('home care date calculation supports daily weekdays and manual schedules',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>{const p={type:'Дом',history:[{date:'2026-12-07'}]};return [procedureDates({...p,homeSchedule:'daily'}).next,procedureDates({...p,homeSchedule:'weekdays',homeDays:[3,5]}).next,procedureDates({...p,homeSchedule:'manual'}).next]})).toEqual(['2026-12-08','2026-12-09',null]);
+});

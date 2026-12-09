@@ -183,17 +183,17 @@ test('rescheduling updates existing appointment without expenses',async({page})=
  await expect.poll(()=>page.evaluate(()=>procedureList[0].appointments[0].date)).toBe('2026-12-15');
  expect(await page.evaluate(()=>({count:procedureList[0].appointments.length,id:procedureList[0].appointments[0].id,time:procedureList[0].appointments[0].time,expenses:expenseRows().length}))).toEqual({count:1,id:'a',time:'16:00',expenses:0});
 });
-test('editing completed procedure corrects expense and removes photo',async({page})=>{
+test('editing completed procedure corrects expense and preserves existing photo',async({page})=>{
  await page.goto('http://127.0.0.1:8080');
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(async()=>{const p={id:'p',name:'Маникюр',type:'Салон',master:'Новый мастер',interval:21,appointments:[],history:[{id:'h',date:'2026-01-01',price:2500,master:'Анна',photo:'data:image/png;base64,iVBORw0KGgo='}]};await saveProcedures([p]);procedureEvent(p,null,false,p.history[0])});
  await expect(page.locator('[name=price]')).toHaveValue('2500');
  await page.locator('[name=price]').fill('2800');
  await page.locator('[name=date]').fill('2026-01-02');
- await page.getByRole('button',{name:'Удалить фото',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Удалить фото',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>procedureList[0].history[0].price)).toBe(2800);
- expect(await page.evaluate(()=>({count:procedureList[0].history.length,id:procedureList[0].history[0].id,photo:procedureList[0].history[0].photo,master:procedureList[0].master,total:expenseRows().reduce((s,x)=>s+x.price,0),next:procedureDates(procedureList[0]).next}))).toEqual({count:1,id:'h',photo:'',master:'Новый мастер',total:2800,next:'2026-01-23'});
+ expect(await page.evaluate(()=>({count:procedureList[0].history.length,id:procedureList[0].history[0].id,photo:procedureList[0].history[0].photo,master:procedureList[0].master,total:expenseRows().reduce((s,x)=>s+x.price,0),next:procedureDates(procedureList[0]).next}))).toEqual({count:1,id:'h',photo:'data:image/png;base64,iVBORw0KGgo=',master:'Новый мастер',total:2800,next:'2026-01-23'});
 });
 
 test('cosmetic search reset and archive restoration',async({page})=>{
@@ -705,7 +705,7 @@ test('reminder preferences persist and expiry reminders are ordered and actionab
  await saveProducts([{id:'a',name:'Позже',expiry:date(3),status:'Использую'},{id:'b',name:'Просроченный крем',expiry:date(-2),status:'Использую'},{id:'c',name:'Сегодня',expiry:date(0),status:'Использую'},{id:'d',name:'Далеко',expiry:date(8),status:'Использую'},{id:'e',name:'Пустой',expiry:date(-1),status:'Закончилось'}]);
  go('settings-notifications');
  });
- const row=page.locator('#screen form .panel').filter({hasText:'Срок годности средств'});
+ const row=page.locator('#screen form .reminder-setting').filter({hasText:'Срок годности средств'});
  await row.locator('input[type=checkbox]').check();
  await row.locator('[name=days]').fill('3');
  await page.getByRole('button',{name:'Сохранить настройки',exact:true}).click();
@@ -909,7 +909,8 @@ test('CSV exports procedures, wishes, references, expenses and travel lists',asy
  ['Расходы',['Расход','300','1200']],
  ['Списки для поездок',['Поездка','Крем','Да']]
  ]){
- await page.locator('[name=export]').selectOption(section);
+ await page.getByRole('button',{name:'Снять выбор',exact:true}).click();
+ await page.locator('.settings-data-panel label').filter({hasText:section}).filter({hasNotText:/ · /}).locator('input').check();
  const pending=page.waitForEvent('download');
  await page.getByRole('button',{name:'Скачать CSV'}).click();
  const download=await pending;
@@ -927,7 +928,8 @@ test('cycle CSV requires explicit confirmation before download',async({page})=>{
  await page.reload();
  await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
  await page.evaluate(()=>go('settings-data'));
- await page.locator('[name=export]').selectOption('Мой цикл');
+ await page.getByRole('button',{name:'Снять выбор',exact:true}).click();
+ await page.locator('.settings-data-panel label').filter({hasText:'Мой цикл'}).filter({hasNotText:/ · /}).locator('input').check();
  let downloads=0;
  page.on('download',()=>downloads++);
  page.once('dialog',d=>d.dismiss());
@@ -1215,7 +1217,7 @@ test('correcting latest repurchase price preserves earlier expenses after reload
  const result=await page.evaluate(()=>({products,expenses:expenseRows()}));
  expect(result.products).toHaveLength(1);
  expect(result.products[0].price).toBe(1300);
- expect(result.products[0].purchases).toEqual([{id:'first50',date:'2026-10-01',price:1000,expiry:'2027-01-01'},{id:'last50',date:'2026-11-01',price:1300,expiry:'2027-06-01'}]);
+ expect(result.products[0].purchases).toEqual([{id:'first50',date:'2026-10-01',price:1000,expiry:'2027-01-01'},{id:'last50',date:'2026-11-01',price:1300,expiry:'2027-06-01',includeExpense:true}]);
  expect(result.expenses).toHaveLength(2);
  expect(result.expenses.reduce((s,x)=>s+x.price,0)).toBe(2300);
  await page.evaluate(()=>go('expenses'));

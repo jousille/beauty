@@ -498,3 +498,6 @@ body[data-page^="fitness"] .fitness-compare-table{width:100%;border-collapse:col
 .fitness-compare-table th:first-child,.fitness-compare-table td:first-child{text-align:left;width:37%}
 .fitness-compare-table th{color:var(--muted);font-size:12px;font-weight:600}
 .fitness-compare-table td:last-child{color:var(--accent)}
+
+/* Separate the fitness quick action from section tiles. */
+body[data-page="fitness"] #screen > .primary + .tiles{margin-top:16px}

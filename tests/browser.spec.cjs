@@ -1487,3 +1487,34 @@ test('fitness steps distance rest and comparison on mobile',async({page})=>{
  await expect(page.locator('.fitness-compare-table')).toContainText('-1');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('fitness selective backup import through interface',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ const bytes=await page.evaluate(async()=>{await BeautyStorage.set(fitnessKey,{...emptyFitness(),workouts:[{id:'w',name:'Восстановленная тренировка',exercises:[]}]});const blob=await BeautyBackup.create('test-password-123',[fitnessKey]);await BeautyStorage.set(fitnessKey,emptyFitness());await BeautyStorage.set(productKey,[{id:'p',name:'Крем'}]);return Array.from(new Uint8Array(await blob.arrayBuffer()))});
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>go('settings-backup'));
+ await page.locator('[name=backupPassword]').fill('test-password-123');
+ await page.locator('[name=backupFile]').setInputFiles({name:'fitness.bpbackup',mimeType:'application/json',buffer:Buffer.from(bytes)});
+ await page.getByRole('button',{name:'Открыть копию'}).click();
+ await page.getByRole('button',{name:'Восстановить выбранное'}).waitFor();
+ await page.locator('#screen label.setting').filter({hasText:'Фитнес'}).last().locator('input').check();
+ page.on('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Восстановить выбранное'}).click();
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ expect(await page.evaluate(()=>[fitnessData.workouts[0].name,products[0].name])).toEqual(['Восстановленная тренировка','Крем']);
+});
+test('fitness mobile sections and recurring calendar reminders',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('http://127.0.0.1:8080');
+ await expect(page.getByRole('heading',{name:'Мои разделы'})).toBeVisible();
+ await page.evaluate(()=>{const today=localDay(),day=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][new Date(today+'T00:00:00Z').getUTCDay()];fitnessData={...emptyFitness(),workouts:[{id:'w',name:'Повторяемый пилатес',exercises:[]}],programs:[{id:'p',name:'Программа',scheduleEnabled:true,scheduleStart:today,entries:[{workoutId:'w',day}]}]};notificationPrefs=[{id:'fitnessTraining',name:'Фитнес',enabled:true,days:1}];go('home')});
+ await expect(page.getByText('Повторяемый пилатес · тренировка',{exact:true})).toBeVisible();
+ await page.evaluate(()=>go('calendar'));
+ await expect(page.locator('.calendar-event').filter({hasText:'Повторяемый пилатес'}).first()).toBeVisible();
+ for(const section of ['fitness','fitness-workouts','fitness-programs','fitness-activity','fitness-measurements','fitness-photos','fitness-expenses']){
+ await page.evaluate(id=>go(id),section);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),section).toBe(true);
+ }
+});
